@@ -49,12 +49,12 @@ class CheckScriptTest(unittest.TestCase):
     def test_good_copy_passes(self):
         result = _run(_copy_repo())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("ok: 16 checks", result.stdout.decode("utf-8"))
+        self.assertIn("ok: 17 checks", result.stdout.decode("utf-8"))
 
     def test_missing_plugin_json(self):
         root = _copy_repo()
         (root / ".claude-plugin" / "plugin.json").unlink()
-        self.assert_fails_cleanly(root)
+        self.assert_fails_cleanly(root, "plugin.json does not parse")
 
     def test_plugins_is_dict(self):
         root = _copy_repo()
@@ -90,7 +90,7 @@ class CheckScriptTest(unittest.TestCase):
     def test_skill_missing(self):
         root = _copy_repo()
         (root / "skills" / "stack-scout" / "SKILL.md").unlink()
-        self.assert_fails_cleanly(root)
+        self.assert_fails_cleanly(root, "SKILL.md is missing")
 
     def test_hosting_question_with_a_default(self):
         root = _copy_repo()
@@ -136,10 +136,42 @@ class CheckScriptTest(unittest.TestCase):
         self.assert_fails_cleanly(self._skill_edit("name: stack-scout", "name: other"), "frontmatter needs name")
 
     def test_skill_must_use_the_guard_check(self):
-        root = self._skill_edit('guard.py" check', 'guard.py" verify')
+        root = _copy_repo()
         skill = root / "skills" / "stack-scout" / "SKILL.md"
-        skill.write_text(skill.read_text(encoding="utf-8").replace("guard.py check", "the guard"), encoding="utf-8")
+        text = skill.read_text(encoding="utf-8").replace('guard.py" check', 'guard.py" verify').replace("guard.py check", "the guard")
+        skill.write_text(text, encoding="utf-8")
         self.assert_fails_cleanly(root, "does not use: guard.py check")
+
+    def test_skill_must_use_run_py(self):
+        root = _copy_repo()
+        skill = root / "skills" / "stack-scout" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8").replace("run.py", "begin.py"), encoding="utf-8")
+        self.assert_fails_cleanly(root, "does not use: run.py")
+
+    def test_never_assumed_paragraph_must_name_each_question(self):
+        root = _copy_repo()
+        skill = root / "skills" / "stack-scout" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8").replace("`budget`", "`money`"), encoding="utf-8")
+        self.assert_fails_cleanly(root, "never-assumed rule does not name: budget")
+
+    def test_every_never_assumed_question_keeps_a_null_default(self):
+        for qid in ["sourcing", "budget", "hosting_more", "cloud_provider"]:
+            with self.subTest(qid=qid):
+                root = _copy_repo()
+
+                def change(bank, qid=qid):
+                    q = next(q for q in bank if q["id"] == qid)
+                    q["default"] = q["options"][0]
+                _edit(root / "skills" / "stack-scout" / "questions.json", change)
+                self.assert_fails_cleanly(root, f"with a default: {qid}")
+
+    def test_defaultable_questions_keep_a_default(self):
+        root = _copy_repo()
+
+        def change(bank):
+            next(q for q in bank if q["id"] == "language")["default"] = None
+        _edit(root / "skills" / "stack-scout" / "questions.json", change)
+        self.assert_fails_cleanly(root, "should keep a default: language")
 
     def test_skill_must_say_never_assumed(self):
         self.assert_fails_cleanly(self._skill_edit("never assumed", "optional"), "is never assumed")

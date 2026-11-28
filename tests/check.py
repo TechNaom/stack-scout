@@ -29,7 +29,8 @@ def _dict(value):
 
 SKILL_DIR = ROOT / "skills" / NAME
 NEVER_ASSUMED = ("hosting", "hosting_more", "sourcing", "cloud_provider", "budget")  # the user's call, every run
-SCRIPTS_NAMED = ("guard.py terms", "guard.py check", "facts.py verify", "validate.py", "render.py")
+SCRIPTS_NAMED = ("run.py", "guard.py terms", "guard.py check", "facts.py verify", "validate.py", "render.py")
+DEFAULTED = ("private_names", "distribute", "language", "scale")  # these may have a recommended answer
 
 
 def _text(path, failures):
@@ -82,13 +83,20 @@ def _check_skill(failures) -> int:
         failures.append(f"questions.json: never-assumed questions missing or with a default: {', '.join(assumed)}")
     if skill and "never assumed" not in skill:
         failures.append("SKILL.md does not say a null-default question is never assumed")
+    rule = " ".join(par for par in re.split(r"\n\s*\n", skill) if "never assumed" in par)
+    unnamed = [i for i in NEVER_ASSUMED if skill and f"`{i}`" not in rule]
+    if unnamed:
+        failures.append(f"SKILL.md never-assumed rule does not name: {', '.join(unnamed)}")
+    lost = [i for i in DEFAULTED if i in by_id and by_id[i]["default"] is None]
+    if lost:
+        failures.append(f"questions.json: question should keep a default: {', '.join(lost)}")
     named = set(re.findall(r'\$PY "\$SS/scripts/([\w.-]+\.py)"', skill))
     absent = sorted(n for n in named if not (SKILL_DIR / "scripts" / n).is_file())
     if absent:
         failures.append(f"SKILL.md names scripts that do not exist: {', '.join(absent)}")
     if re.search(r'\bpython3? "\$SS', skill):
         failures.append('SKILL.md runs a bare python or python3 before "$SS" (use $PY)')
-    return 9
+    return 10
 
 
 def main() -> int:

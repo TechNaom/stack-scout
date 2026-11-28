@@ -24,42 +24,48 @@ $PY "$SS/scripts/run.py" start
 
 **Read the problem statement** the user gave: a file (`.md` or `.txt` with the Read tool; other formats come later)
 or text pasted in the chat (save it to `.stack-scout/problem.md` first, so the scripts can read it). It may be one
-line or a full statement of work, about any kind of product.
+line or a full statement of work, about any kind of product. Below, `<problem>` is that file's path, and every output
+(`stack.json`, `stack.md`) goes in the user's project folder (the working directory), not next to the input.
 
 ## 3. Private names
 
 ```bash
-$PY "$SS/scripts/guard.py" terms --sow <file> [--private-terms <file>] [--answers <file>]
+$PY "$SS/scripts/guard.py" terms --sow <problem> [--private-terms <file>]
 ```
 
-This records the names that must never leave the machine. Run it again after the interview (step 4).
+This records the names that must never leave the machine. Step 4 runs it once more with the answers.
 
 ## 4. Open points: the interview
 
-Read the question bank, `$SS/questions.json`. For each question, decide whether the problem statement already
-answers it. Ask only the open ones, in rank order, at most 4 per question screen and 8 in all.
+Read the question bank, `$SS/questions.json`. A question counts as answered by the problem statement only when the
+statement says it explicitly; a hint is not an answer. Ask the open ones in rank order, at most 4 per question screen
+and at most 8 asked in all. When the 8 are used up, any remaining question that has a default takes its default
+(recorded as assumed); a question without a default is never dropped and is still asked.
 
 - **A question with a default:** show the default first, labelled `<default> (Recommended; pick this if unsure)`,
   then its other options in bank order (the screen adds "Other" itself).
-- **A question whose default is `null` is never assumed:** where it runs (`hosting`, and `hosting_more` when the
-  answer is "Somewhere else"), open source or paid (`sourcing`), which cloud (`cloud_provider`, only when the answer
-  is "In a cloud") and the budget. Show its options in bank order with **no recommended option and nothing
-  pre-selected**. The user decides; you never pick for them. Free text in "Other" is mapped to the nearest option,
-  and you tell the user which one.
-- With `--defaults` or `--answers`, ask nothing; record the defaults you use as assumed. **A `null`-default question
-  with no answer stays unanswered:** stop before choosing anything and report which answers are missing
-  (`hosting`, `sourcing`, `budget`, `cloud_provider`), so the caller can give them in `--answers`.
+- **Follow-ups come after their trigger:** ask `hosting` in an earlier screen than its follow-ups: `hosting_more`
+  only when the answer is "Somewhere else", `cloud_provider` only when it is "In a cloud".
 - If the question tool is missing, ask the same questions as a numbered text list.
 
-Write every answer to `.stack-scout/answers.json` (`{"<id>": "<answer>"}`), then:
+**A question whose default is `null` is never assumed.** These are `hosting`, `hosting_more`, `sourcing`,
+`cloud_provider` and `budget`: where it runs, open source or paid, which cloud and the money. Show their options in
+bank order with no recommended option and nothing pre-selected; the user decides and you never pick for them.
+Free text in "Other" is mapped to the nearest option, and you tell the user which one. With `--defaults` or
+`--answers`, ask nothing and record the defaults you use as assumed; but if a `null`-default question that applies
+(`hosting`; then `hosting_more` or `cloud_provider` as above; `sourcing`; `budget`) has no answer, stop before choosing
+anything: report the missing ids so the caller can give them in `--answers`, and end with
+`$PY "$SS/scripts/run.py" end --partial`.
+
+Write every answer to `.stack-scout/answers.json` (`{"<id>": "<answer>"}`). For `private_names`, store the typed names
+as one comma-separated string. Then:
 
 ```bash
-$PY "$SS/scripts/guard.py" terms --sow <file> --answers .stack-scout/answers.json
-$PY "$SS/scripts/run.py" questions <number asked>
+$PY "$SS/scripts/guard.py" terms --sow <problem> --answers .stack-scout/answers.json
+$PY "$SS/scripts/run.py" questions <number actually asked; 0 when nothing was asked>
 ```
 
-**The `private_names` answer is never copied into `stack.json` or `stack.md`:** its `assumed` entry, if any, reads
-"(kept private)".
+**The `private_names` answer is never copied into `stack.json` or `stack.md`.**
 
 ## 5. Capabilities
 
@@ -76,11 +82,16 @@ cloud-only for self-hosted, a device or air-gapped). Before any web search:
 $PY "$SS/scripts/guard.py" check "<the query>"
 ```
 
-and search only when it prints `{"ok": true}`. Then check every GitHub candidate in one call:
+Search only when it prints `{"ok": true}`. On exit 2 (`hits`), rewrite the query without those terms and check again;
+never send a query that did not pass. Then check every GitHub candidate in one call:
 
 ```bash
 $PY "$SS/scripts/facts.py" verify owner/repo [owner/repo ...]
 ```
+
+**Exit 3 is not an error:** GitHub rate-limited the run. What was checked is saved; every repository in `unchecked`
+goes into the stack's `unchecked` list, is never chosen as checked, and the run ends partial (step 10). Do not retry
+in a loop.
 
 ## 7. Choose
 
@@ -96,9 +107,10 @@ $PY "$SS/scripts/facts.py" to-verify price:<service> price "pricing not checked 
 
 ## 8. Write stack.json
 
-Write `stack.json` next to the problem statement, following `$SS/schema/stack.schema.json`. It holds references
-only (subjects), never copied facts. Prose (reasons, why-nots, risks) never contains a count, a percentage, a price,
-a date or a licence name: those come from the facts file.
+Write `stack.json` in the project folder, following `$SS/schema/stack.schema.json`. It holds references only
+(subjects), never copied facts. List every default you used in `assumed` (`private_names`, if listed, reads
+"(kept private)"), and set `partial` and `unchecked` from step 6. Prose (reasons, why-nots, risks) never contains a
+count, a percentage, a price, a date or a licence name: those come from the facts file.
 
 ## 9. Validate, then render
 
