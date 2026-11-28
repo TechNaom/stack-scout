@@ -28,7 +28,10 @@
         }
       },
       "default": {
-        "type": "string"
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "changes": {
         "type": "array",

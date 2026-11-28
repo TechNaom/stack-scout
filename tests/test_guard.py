@@ -155,6 +155,17 @@ class AnswersTest(unittest.TestCase):
         got = guard.private_from_answers({"private_names": "Halvorsen; Project Kite, "}, OPTIONS)
         self.assertEqual(got, {"Halvorsen", "Project Kite"})
 
+    def test_options_come_from_the_real_question_bank(self):
+        from unittest import mock
+        root = helpers.tmpdir()
+        bank = [{"id": "private_names", "ask": "Names?", "options": ["Nobody", "Let me type"], "default": "Nobody",
+                 "changes": ["guard"], "rank": 1}]
+        (root / "questions.json").write_text(json.dumps(bank), encoding="utf-8")
+        with mock.patch.object(guard.common, "ROOT", root):
+            self.assertEqual(guard._options(), ["Nobody", "Let me type"])
+            got = guard.private_from_answers({"private_names": "Nobody; Halvorsen"}, guard._options())
+        self.assertEqual(got, {"Halvorsen"})
+
     def test_option_labels_are_never_terms(self):
         self.assertEqual(guard.private_from_answers({"private_names": "None"}, OPTIONS), set())
         self.assertEqual(guard.private_from_answers({"private_names": "i'll type them"}, OPTIONS), set())

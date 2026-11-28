@@ -1,0 +1,144 @@
+[
+  {
+    "id": "private_names",
+    "ask": "Which names must never leave this machine (client, product, project)?",
+    "options": [
+      "None",
+      "I'll type them"
+    ],
+    "default": "None",
+    "changes": [
+      "search guard"
+    ],
+    "rank": 1
+  },
+  {
+    "id": "hosting",
+    "ask": "Where will it run?",
+    "options": [
+      "In a cloud",
+      "Self-hosted or on-premises",
+      "On the user's own machine (desktop, CLI, plugin)",
+      "Somewhere else: a device, hybrid or air-gapped"
+    ],
+    "default": null,
+    "changes": [
+      "hosting",
+      "every layer",
+      "cost"
+    ],
+    "rank": 2
+  },
+  {
+    "id": "hosting_more",
+    "ask": "Which one?",
+    "options": [
+      "On a device or offline (mobile, IoT, edge)",
+      "Hybrid (cloud and on-premises)",
+      "Air-gapped (no internet at all)"
+    ],
+    "default": null,
+    "changes": [
+      "hosting",
+      "every layer",
+      "cost"
+    ],
+    "rank": 3
+  },
+  {
+    "id": "sourcing",
+    "ask": "Open source or paid?",
+    "options": [
+      "Open source only",
+      "Open source preferred",
+      "Paid is fine where it saves time",
+      "Paid preferred (speed, support)"
+    ],
+    "default": null,
+    "changes": [
+      "every layer",
+      "cost",
+      "licences"
+    ],
+    "rank": 4
+  },
+  {
+    "id": "distribute",
+    "ask": "Will you distribute this product to others (sell, ship or host it for customers)?",
+    "options": [
+      "Yes, we distribute it",
+      "No, internal use only",
+      "Not sure"
+    ],
+    "default": "Not sure",
+    "changes": [
+      "licences"
+    ],
+    "rank": 5
+  },
+  {
+    "id": "cloud_provider",
+    "ask": "Which cloud?",
+    "options": [
+      "AWS",
+      "Azure",
+      "Google Cloud",
+      "Any provider"
+    ],
+    "default": null,
+    "changes": [
+      "hosting",
+      "services",
+      "cost"
+    ],
+    "rank": 6
+  },
+  {
+    "id": "language",
+    "ask": "Which main language should the backend use?",
+    "options": [
+      "Python",
+      "TypeScript / Node",
+      "Go",
+      "Java / Kotlin"
+    ],
+    "default": "Python",
+    "changes": [
+      "api",
+      "every library"
+    ],
+    "rank": 7
+  },
+  {
+    "id": "scale",
+    "ask": "How many users in the first year?",
+    "options": [
+      "Under 100",
+      "100 to 10,000",
+      "Over 10,000"
+    ],
+    "default": "100 to 10,000",
+    "changes": [
+      "storage",
+      "hosting",
+      "cost"
+    ],
+    "rank": 8
+  },
+  {
+    "id": "budget",
+    "ask": "Running budget?",
+    "options": [
+      "Nothing beyond free tiers",
+      "Small (under USD 100 a month)",
+      "Medium (under USD 1,000 a month)",
+      "No fixed limit"
+    ],
+    "default": null,
+    "changes": [
+      "services",
+      "cost"
+    ],
+    "rank": 9
+  }
+]

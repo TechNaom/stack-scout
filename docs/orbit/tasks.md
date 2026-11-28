@@ -737,8 +737,8 @@ T12's done check. The guardrails in code are `validate.py` (T8) and `guard.py` (
 
 **Watch out:** the question screen allows at most 4 questions and 2-4 options each; the default shown first is
 one of the question's own options, so a bank question may have up to 4 options and all of them fit. Bank option
-lists are **not** in display order: the skill moves the default to the front (for `cloud`, "No preference"
-comes first on screen). No Windows backslashes in the skill's commands. If the question tool is missing, ask the
+lists are **not** in display order: the skill moves the default to the front, and a `null`-default question (hosting, sourcing,
+budget, cloud provider) keeps bank order with nothing marked recommended. No Windows backslashes in the skill's commands. If the question tool is missing, ask the
 same questions as a numbered text list.
 
 ### T11 Installers and their CI test

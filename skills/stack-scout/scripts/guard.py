@@ -164,9 +164,9 @@ def private_from_answers(answers: dict, options: list) -> set:
 
 def _options() -> list:
     try:
-        questions = json.loads((common.ROOT / "questions.json").read_text(encoding="utf-8"))["questions"]
+        questions = json.loads((common.ROOT / "questions.json").read_text(encoding="utf-8"))  # a list (the schema)
         question = next(q for q in questions if q.get("id") == "private_names")
-        return [o["label"] for o in question["options"]] or DEFAULT_OPTIONS
+        return [str(o) for o in question["options"]] or DEFAULT_OPTIONS
     except (OSError, ValueError, KeyError, TypeError, StopIteration):
         return DEFAULT_OPTIONS
 
