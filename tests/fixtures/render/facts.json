@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "facts": [
+    {
+      "subject": "github:expressjs/express",
+      "field": "exists",
+      "value": true,
+      "source": "https://github.com/expressjs/express",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:expressjs/express",
+      "field": "stars",
+      "value": 69687,
+      "source": "https://github.com/expressjs/express",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:expressjs/express",
+      "field": "licence",
+      "value": "MIT",
+      "source": "https://github.com/expressjs/express",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:expressjs/express",
+      "field": "last_activity",
+      "value": "2026-11-20",
+      "source": "https://github.com/expressjs/express",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:expressjs/express",
+      "field": "archived",
+      "value": false,
+      "source": "https://github.com/expressjs/express",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:expressjs/express",
+      "field": "latest_release",
+      "value": "2026-10-01",
+      "source": "https://github.com/expressjs/express",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:helmetjs/helmet",
+      "field": "exists",
+      "value": true,
+      "source": "https://github.com/helmetjs/helmet",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:helmetjs/helmet",
+      "field": "stars",
+      "value": 10512,
+      "source": "https://github.com/helmetjs/helmet",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:helmetjs/helmet",
+      "field": "licence",
+      "value": "MIT",
+      "source": "https://github.com/helmetjs/helmet",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:helmetjs/helmet",
+      "field": "last_activity",
+      "value": "2026-09-02",
+      "source": "https://github.com/helmetjs/helmet",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:helmetjs/helmet",
+      "field": "archived",
+      "value": false,
+      "source": "https://github.com/helmetjs/helmet",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:helmetjs/helmet",
+      "field": "latest_release",
+      "value": null,
+      "source": "https://github.com/helmetjs/helmet",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:brianc/node-postgres",
+      "field": "exists",
+      "value": true,
+      "source": "https://github.com/brianc/node-postgres",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:brianc/node-postgres",
+      "field": "stars",
+      "value": 12640,
+      "source": "https://github.com/brianc/node-postgres",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:brianc/node-postgres",
+      "field": "licence",
+      "value": null,
+      "source": "https://github.com/brianc/node-postgres",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script",
+      "to_verify": "no licence GitHub can identify"
+    },
+    {
+      "subject": "github:brianc/node-postgres",
+      "field": "last_activity",
+      "value": "2026-11-01",
+      "source": "https://github.com/brianc/node-postgres",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:brianc/node-postgres",
+      "field": "archived",
+      "value": false,
+      "source": "https://github.com/brianc/node-postgres",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:brianc/node-postgres",
+      "field": "latest_release",
+      "value": "2026-08-15",
+      "source": "https://github.com/brianc/node-postgres",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastify/fastify",
+      "field": "exists",
+      "value": true,
+      "source": "https://github.com/fastify/fastify",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastify/fastify",
+      "field": "stars",
+      "value": 33000,
+      "source": "https://github.com/fastify/fastify",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastify/fastify",
+      "field": "licence",
+      "value": "MIT",
+      "source": "https://github.com/fastify/fastify",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastify/fastify",
+      "field": "last_activity",
+      "value": "2026-11-25",
+      "source": "https://github.com/fastify/fastify",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastify/fastify",
+      "field": "archived",
+      "value": false,
+      "source": "https://github.com/fastify/fastify",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastify/fastify",
+      "field": "latest_release",
+      "value": null,
+      "source": "https://github.com/fastify/fastify",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script",
+      "to_verify": "dropped candidate: must not show"
+    },
+    {
+      "subject": "price:neon",
+      "field": "price",
+      "value": null,
+      "to_verify": "pricing not checked yet",
+      "source": "https://neon.tech/pricing",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    }
+  ]
+}
