@@ -77,8 +77,11 @@ Product-wide conventions (every card follows them):
 | T22 | Skill full flow: question screens, text fallback, drop rules, build-yourself, private terms, guard on own searches, cap, `stack.prev`, `.gitignore` note | R3, R4, R6, R7, R14, N1, N3 | `tests/check.py` rules for every instruction | full suite OK | T13-T21 | M | #22 |
 | T23 | `--adr` output and the ADR shape check | R8 | `tests/test_adr.py` | test OK | T22 | S | #23 |
 | T24 | Token redaction across every script | N6, security | `tests/test_redaction.py` | test OK | T13-T19 | S | #24 |
-| T25 | Test SOWs 06-13 with labels (.docx, .txt, PDF; planted mismatch; client name that is a GitHub topic) | R1, R16, N3 | fixture test | test OK | T3, T13 | M | #25 |
+| T25 | Test SOWs 06-13 with labels (.docx, .txt, PDF; planted mismatch; client name that is a GitHub topic). With T26, the 20 test problems span 10 or more domains (offline mobile app, online shop with payments, IoT with an edge device, data pipeline, real-time chat or a game, healthcare under privacy law, fintech, ML training, static website, internal admin tool), sizes from one line to a full SOW, every hosting model in R17 and every sourcing policy in R18 | R1, R16, N3 | fixture test | test OK | T3, T13 | M | #25 |
 | T26 | Test SOWs 14-20 with labels (planted relicensed, vulnerable, bot-only, fake) | R5, R6, N2 | fixture test | test OK | T25 | M | #26 |
+| T38 | Hosting and sourcing as hard rules: `stack.json` gains `hosting` and `sourcing` (from the answers, never a default); `validate.py` rejects a part that cannot run there or breaks the policy (a cloud-only service on-premises or air-gapped; any paid service under "open source only"); `skills/stack-scout/data/runs-where.json` says where each kind of service can run | R17, R18 | `tests/test_validate_hosting.py`: one failing stack per hosting model and per policy | test OK | T10, T19 | M | #48 |
+| T39 | Variants when nobody answered hosting or sourcing (non-interactive): `stack.json` holds one stack per variant, each marked "not chosen: you decide"; `render.py` shows them side by side with trade-offs and cost | R19 | `tests/test_variants.py`: a run with no hosting answer gives labelled variants, never one stack | test OK | T38 | M | #49 |
+| T40 | Cost in the right shape: monthly (cloud, paid), one-time (hardware, licences; self-hosted, device, air-gapped), "no running cost" (the user's own machine) in `stack.json` and `render.py` | R20 | `tests/test_render_cost.py`: one golden file per shape | test OK | T38 | S | #50 |
 
 ## M3 Evals
 
@@ -87,7 +90,7 @@ Product-wide conventions (every card follows them):
 | T27 | Eval harness: cases in Idea to Orbit's format, a manual workflow with a cost ceiling, `tests/transcript_check.py` (queries, tool calls, questions) | N1, N3, N7 | `tests/test_transcript_check.py` on recorded transcripts | test OK | T22 | M | #27 |
 | T28 | Eval cases: planted fake, archived, dead, bot-only, vulnerable and relicensed projects never kept | N2, R5, R6 | the cases themselves | 1 run per case passes | T27, T26 | M | #28 |
 | T29 | Eval cases: planted client name, and one that is a GitHub topic, in no query or web search | N3 | the cases | passes | T27 | S | #29 |
-| T30 | Eval cases: mismatch caught, non-interactive run lists assumptions, 8 questions or fewer, about 200 calls or fewer, build-yourself outcome | R16, R14, R3, N1, R7 | the cases | passes | T27 | M | #30 |
+| T30 | Eval cases: mismatch caught, non-interactive run lists assumptions (and never assumes hosting or sourcing: R19), no run picks hosting or sourcing for the user (R17, R18), 8 questions or fewer, about 200 calls or fewer, build-yourself outcome | R16, R14, R3, N1, R7 | the cases | passes | T27 | M | #30 |
 | T31 | Facts-correct scorer (re-fetch every rendered fact) and timed runs on all 20 SOWs | N2, N4, R5 | `tests/test_scorer.py` | report in `docs/eval-results.md` | T28-T30 | M | #31 |
 | T32 | `stack.json` consumer contract test (how Idea to Orbit reads it) | R12 | `tests/test_contract.py` | test OK | T22 | S | #32 |
 
@@ -121,6 +124,10 @@ Product-wide conventions (every card follows them):
 | R14 | T10, T21, T22, T30 |
 | R15 | T19 |
 | R16 | T20, T25, T30 |
+| R17 | T10, T38, T25, T30 |
+| R18 | T10, T38, T25, T30 |
+| R19 | T10, T39, T30 |
+| R20 | T40, T25 |
 | N1 | T4, T22, T27, T30 |
 | N2 | T2, T3, T8, T26, T28, T31 |
 | N3 | T3, T6, T14, T22, T25, T27, T29 |
@@ -636,30 +643,36 @@ values inside table cells. The model never writes `stack.md` itself; this script
 
 ### T10 Starter question bank, the skill and the `/stack-scout` command
 
-Serves: R2, R3, R4, R12, R14. Depends on: T2, T6, T7, T8, T9. Size: M. Issue: #10
+Serves: R2, R3, R4, R12, R14, R17, R18, R19. Depends on: T2, T6, T7, T8, T9. Size: M. Issue: #10
 
 **Files**
 - Create: `skills/stack-scout/SKILL.md`, `skills/stack-scout/questions.json`, `commands/stack-scout.md`.
-- Change: `tests/check.py`. Test: the new checks in `tests/check.py`.
+- Change: `tests/check.py`, `skills/stack-scout/schema/questions.schema.json` (`default` may be `null`). Test: the new checks in `tests/check.py`.
 
 **Tests that read these files:** `tests/check.py`; `tests/test_schema.py` (the questions schema; unchanged).
 
 **Interfaces**
 - `questions.json` (passes `questions.schema.json`; each `default` is one of its `options`, checked in
-  `tests/check.py`): the six starter questions, in rank order:
+  `tests/check.py`): the eight starter questions, in rank order. **A `null` default means the question is never assumed** (owner,
+  2026-11-29: where it runs, open source or paid, and money are the user's call, every time):
   1. `private_names`: "Which names must never leave this machine (client, product, project)?" options
      "None", "I'll type them"; default "None".
-  2. `distribute`: "Will you distribute this product to others (sell, ship or host it for customers)?" options
+  2. `hosting`: "Where will it run?" options "In a cloud", "Self-hosted or on-premises", "On the user's own
+     machine (desktop, CLI, plugin)", "On a device or offline (mobile, IoT, edge)"; **default null**. The screen's
+     own "Other" takes hybrid and air-gapped.
+  3. `sourcing`: "Open source or paid?" options "Open source only", "Open source preferred", "Paid is fine where it
+     saves time", "Paid preferred (speed, support)"; **default null**.
+  4. `distribute`: "Will you distribute this product to others (sell, ship or host it for customers)?" options
      "Yes, we distribute it", "No, internal use only", "Not sure"; default "Not sure" (treated as yes for licence
      checks).
-  3. `language`: "Which main language should the backend use?" options "Python", "TypeScript / Node", "Go",
+  5. `cloud_provider`: asked only when `hosting` is "In a cloud": "Which cloud?" options "AWS", "Azure", "Google
+     Cloud", "Any provider"; **default null**.
+  6. `language`: "Which main language should the backend use?" options "Python", "TypeScript / Node", "Go",
      "Java / Kotlin"; default "Python".
-  4. `cloud`: "Where will it run?" options "AWS", "Azure", "Google Cloud", "No preference"; default "No
-     preference".
-  5. `scale`: "How many users in the first year?" options "Under 100", "100 to 10,000", "Over 10,000"; default
+  7. `scale`: "How many users in the first year?" options "Under 100", "100 to 10,000", "Over 10,000"; default
      "100 to 10,000".
-  6. `budget`: "Monthly running budget?" options "Free tiers only", "Under USD 100", "Under USD 1,000", "No fixed
-     limit"; default "Under USD 100".
+  8. `budget`: "Running budget?" options "Nothing beyond free tiers", "Small (under USD 100 a month)", "Medium (under
+     USD 1,000 a month)", "No fixed limit"; **default null** (money is the user's call too).
 - `commands/stack-scout.md`: frontmatter `description` and `argument-hint: <sow-file> [--answers FILE]
   [--defaults] [--private-terms FILE]`; the body tells Claude to use the stack-scout skill with `$ARGUMENTS`.
 - `SKILL.md`: frontmatter `name: stack-scout` and a `description` that says when to use it ("a statement of
@@ -676,7 +689,11 @@ Serves: R2, R3, R4, R12, R14. Depends on: T2, T6, T7, T8, T9. Size: M. Issue: #1
      ones, in rank order, at most 4 per question screen and 8 in all. On screen the **default is always the
      first option**, labelled `<default> (Recommended; pick this if unsure)`, which is the "use the default"
      path; the other options follow in bank order (at most 4 options in all; the screen adds "Other" itself).
-     With `--defaults` or `--answers`, ask nothing; record defaults as assumed. Write every answer to
+     **A question with a `null` default has no recommended option and no pre-selected answer:** it is asked every
+     run unless the problem statement already answers it.
+     With `--defaults` or `--answers`, ask nothing; record defaults as assumed. **A `null`-default question with no
+     answer is never assumed:** until T39 builds variants, stop before choosing and report which answers are missing
+     (`hosting`, `sourcing`, `budget`, `cloud_provider`), so the caller can supply them in `--answers`. Write every answer to
      `.stack-scout/answers.json` (`{"<id>": "<answer>"}`), then run `guard.py terms` again with
      `--answers .stack-scout/answers.json`. **The `private_names` answer is never copied into `stack.json` or
      `stack.md`:** its `assumed` entry, if any, reads "(kept private)".
@@ -700,7 +717,9 @@ Serves: R2, R3, R4, R12, R14. Depends on: T2, T6, T7, T8, T9. Size: M. Issue: #1
       tool calls (stop with a partial, validated result).
 - New checks in `tests/check.py` (each a numbered check, so the `ok:` count grows): the skill frontmatter has `name` and `description`; the body mentions
   `guard.py terms`, `guard.py check`, `facts.py verify`, `validate.py` and `render.py`; the command file has
-  `description` and `argument-hint`; `questions.json` passes its schema and every default is an option; every `$PY "$SS/scripts/X.py"` the skill names exists in `skills/stack-scout/scripts/`; the skill
+  `description` and `argument-hint`; `questions.json` passes its schema and every non-null default is an option;
+  `hosting`, `sourcing`, `budget` and `cloud_provider` have a `null` default; the skill body says a `null`-default
+  question is never assumed; every `$PY "$SS/scripts/X.py"` the skill names exists in `skills/stack-scout/scripts/`; the skill
   never puts a bare `python ` or `python3 ` before `"$SS` (it uses `$PY`).
 
 **Steps**

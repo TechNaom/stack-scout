@@ -14,7 +14,7 @@ to change.
 
 | ID | Requirement | Priority | Acceptance check |
 |---|---|---|---|
-| R1 | Read a SOW from pasted text or a file (Markdown, text, PDF, **.docx**: the most common SOW format for consultants) | must | 4 sample SOWs in 4 formats are read in full |
+| R1 | Read a **problem statement of any size, from one line to a full SOW**, from pasted text or a file (Markdown, text, PDF, **.docx**: the most common SOW format for consultants). Any domain: nothing in the tool is tied to one kind of product | must | 4 sample SOWs in 4 formats are read in full; a one-line problem statement gives a full stack |
 | R2 | Find what the SOW leaves open that changes the stack (scale, users, data, budget, cloud, team skills, compliance, deadline, **whether the user will distribute the product**, which R6 needs) | must | On labelled test SOWs, the open points found match each SOW's expected list |
 | R3 | **Interview** through Claude's question screen: multiple choice with the recommended option first, never asking what the SOW already says. The screen allows at most 4 questions at a time and 2-4 options each; every question has an "I don't know, use the default" path | must | 8 questions or fewer on a typical SOW *(proposed)*; no question answered by the SOW; a "use the default" answer appears as "assumed" in `stack.md` |
 | R4 | Break the SOW into capabilities (for example "generate a memo", "store documents", "audit log") | must | Every SOW requirement maps to at least one capability |
@@ -27,9 +27,13 @@ to change.
 | R11 | Install on any Claude Code surface: `/plugin install`, or an install script where `/plugin` is missing | must | Install, rerun and uninstall pass on Windows, macOS and Linux in CI |
 | R12 | A command (`/stack-scout`) and a skill that other plugins can call with a SOW path; it writes `stack.md` and a machine-readable **`stack.json`** next to it, so tools such as Idea to Orbit can read the result | must | Idea to Orbit reads `stack.json` in a test; `stack.json` validates against its schema |
 | R13 | A CLI for users without Claude Code (bring your own API key) | could, later | n/a in version 1 |
-| R14 | **Non-interactive mode** for callers with nobody to answer (R12): answers come from an input file, or the recommended defaults are used and every one is listed as "assumed" in `stack.md` and `stack.json` | must | A run with no person present finishes and lists its assumptions |
+| R14 | **Non-interactive mode** for callers with nobody to answer (R12): answers come from an input file, or the recommended defaults are used and every one is listed as "assumed" in `stack.md` and `stack.json`, **except where it runs and open source or paid, which are never assumed (R19)** | must | A run with no person present finishes and lists its assumptions |
 | R15 | **Managed services** in the stack (for example a hosted database, serverless functions, hosting) are each linked to the provider's official pricing page with the date checked, or marked "to verify"; the cost estimate (R7) uses only these | must | Every service in a test stack has a dated pricing link or "to verify" |
 | R16 | **The picks fit together:** all layers share a compatible language, runtime and versions (for example no Python-only library in a Node backend, no clashing major versions); conflicts are fixed or shown | must | A test SOW that plants a mismatch gets it caught |
+| R17 | **Where it runs is never assumed.** Every run asks it, with no pre-selected option: a cloud (a named provider, or any), self-hosted or on-premises, the user's own machine (desktop, CLI or plugin), a device or the edge (mobile, IoT, offline), hybrid, or air-gapped. The question is skipped only when the problem statement already says it. The answer is a hard rule: a candidate that cannot run there is dropped (for example a cloud-only managed service for an on-premises or air-gapped product) | must | On test problems for each hosting model, no stack contains a part that cannot run there, and no run picks a hosting model the user did not give |
+| R18 | **Open source or paid is never assumed.** Every run asks the sourcing policy, with no pre-selected option: open source only, open source preferred, paid is fine where it saves time, or paid preferred; with the budget. It is a hard rule: under "open source only" no paid service or paid licence appears; each capability's outcome (open-source project, managed service, build it yourself) follows the policy | must | On test problems under each policy, the stack keeps to it; `validate.py` rejects a stack that breaks it |
+| R19 | **No silent pick in non-interactive mode** (R14) for R17 and R18: the answers come from the input file, or the output shows each variant side by side (for example a cloud stack and a self-hosted stack), each marked "not chosen: you decide", with its trade-offs and cost | must | A run with no person present and no hosting or sourcing answer gives labelled variants, never one stack |
+| R20 | **Cost in the right shape** for the answers: monthly bills for cloud and paid services, one-time hardware or licence costs for self-hosted, device and air-gapped products, "no running cost" where it runs on the user's own machine | must | Each test problem's cost section uses the shape its hosting model needs |
 
 ## Non-functional requirements
 
@@ -53,6 +57,8 @@ Building or deploying the stack; paid data sources; private repositories; a web 
 | Facts correct (projects, licences, stars) | 100% on 20 test SOWs *(proposed)* | first release |
 | Confidential stays confidential | no client or project name in any outgoing query, in the planted-name eval | first release |
 | The picks fit together | the planted mismatch is caught in every compatibility test SOW (R16) | first release |
+| Works for any kind of product | the 20 test problems cover at least 10 domains (for example offline mobile app, online shop with payments, IoT with an edge device, data pipeline and dashboards, real-time chat or a game, healthcare booking under privacy law, fintech, ML training, static website, internal admin tool), from one-line problem statements to full SOWs | first release |
+| Hosting and sourcing are the user's call | every hosting model in R17 and every sourcing policy in R18 appears in at least one test problem; 0 runs pick either for the user (R17-R19) | first release |
 | Owner rating on real SOWs | 4 of 5 or better on 5 SOWs *(proposed)* | first release |
 | Outside users | no target for version 1 (stated plainly; revisited after the first release) | - |
 
