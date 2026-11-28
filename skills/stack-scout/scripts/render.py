@@ -11,6 +11,7 @@ import pathlib
 import re
 import string
 import sys
+import urllib.parse
 
 import common
 import validate
@@ -20,9 +21,25 @@ FIELDS = [("stars", "Stars"), ("licence", "Licence"), ("last_activity", "Last ac
 OUTCOMES = {"project": "open-source project", "service": "managed service", "build-yourself": "build it yourself"}
 
 
+MARKDOWN = re.compile(r"([\\`*_\[\]()<>])")
+LINE_START = re.compile(r"^(\s*)([#>+-]|\d+[.)])")
+
+
+def inline(text) -> str:
+    """Text from stack.json or the facts, safe as running Markdown: one line, no links, headings or lists."""
+    flat = " ".join(str(text).split())
+    flat = MARKDOWN.sub(r"\\\1", flat)
+    return LINE_START.sub(lambda m: m.group(1) + "\\" + m.group(2), flat)
+
+
 def cell(text) -> str:
     """Text safe inside a Markdown table cell."""
-    return str(text).replace("|", "\\|").replace("\n", " ")
+    return inline(text).replace("|", "\\|")
+
+
+def url(link: str) -> str:
+    """A link target that stays one link: spaces, brackets and parentheses percent-encoded."""
+    return urllib.parse.quote(str(link), safe=":/?#&=%~+,;@!$*'-_.")
 
 
 def _short(subject: str) -> str:
@@ -50,7 +67,7 @@ def _shown(item) -> str:
     """One fact as a table cell or inline value: a link to its source, or the reason it needs checking."""
     if item.get("to_verify"):
         return cell(f"to verify: {item['to_verify']}")
-    return f"[{cell(_value(item['value']))}]({item['source']})"
+    return f"[{cell(_value(item['value']))}]({url(item['source'])})"
 
 
 def _index(facts):
@@ -64,22 +81,22 @@ def _index(facts):
 
 
 def _layer(layer, facts) -> str:
-    parts = [f"### {layer['layer']}: {layer['choice']}", layer["reason"],
-             f"Instead of {layer['alternative']['name']}: {layer['alternative']['why_not']}"]
+    parts = [f"### {inline(layer['layer'])}: {inline(layer['choice'])}", inline(layer["reason"]),
+             f"Instead of {inline(layer['alternative']['name'])}: {inline(layer['alternative']['why_not'])}"]
     if layer["projects"]:
         rows = ["| Project | " + " | ".join(label for _, label in FIELDS) + " |",
                 "|---" * (len(FIELDS) + 1) + "|"]
         for project in layer["projects"]:
             subject = project["subject"]
             name = _short(subject)
-            first = f"[{cell(name)}](https://github.com/{name})"
+            first = f"[{cell(name)}]({url('https://github.com/' + name)})"
             rows.append("| " + " | ".join([first] + [_shown(facts[(subject, f)]) for f, _ in FIELDS]) + " |")
         parts.append("\n".join(rows))
     if layer["services"]:
         shown = []
         for service in layer["services"]:
             price = facts.get((service["subject"], "price"))
-            name = _short(service["subject"])
+            name = inline(_short(service["subject"]))
             shown.append(f"{name} (price: {_shown(price)})" if price else name)
         parts.append("Services: " + ", ".join(shown))
     return "\n\n".join(parts)
@@ -102,30 +119,35 @@ def render(stack: dict, facts: list) -> str:
     if errors:
         raise ValueError(errors)
     index = _index(facts)
-    cur = stack["cost"]["currency"]
+    cur = inline(stack["cost"]["currency"])
     cost = ("Estimate: unknown." if stack["cost"]["monthly_estimate"] is None
             else f"Estimate: {_number(stack['cost']['monthly_estimate'])} {cur} a month.")
-    cost_lines = [f"- {_short(p['subject'])}: {_number(p['monthly'])} {cur}" for p in stack["cost"]["parts"]]
-    cost_lines += [f"- {_short(s)}: unknown" for s in stack["cost"]["unknown_parts"]]
+    cost_lines = [f"- {inline(_short(p['subject']))}: {_number(p['monthly'])} {cur}" for p in stack["cost"]["parts"]]
+    cost_lines += [f"- {inline(_short(s))}: unknown" for s in stack["cost"]["unknown_parts"]]
     if cost_lines:
         cost += "\n\n" + "\n".join(cost_lines)
     referenced = _referenced(stack)
-    to_verify = [f"- {_short(f['subject'])} {f['field']}: {f['to_verify']} ([source]({f['source']}))"
+    to_verify = [f"- {inline(_short(f['subject']))} {inline(f['field'])}: {inline(f['to_verify'])} "
+                 f"([source]({url(f['source'])}))"
                  for key, f in sorted(index.items()) if f.get("to_verify") and f["subject"] in referenced]
-    to_verify += [f"- {item}: not checked yet" for item in stack["unchecked"]]
-    partial = (f"\nPartial result: {len(stack['unchecked'])} checks not finished.\n" if stack["partial"] else "")
+    to_verify += [f"- {inline(item)}: not checked yet" for item in stack["unchecked"]]
+    n = len(stack["unchecked"])
+    partial = ("" if not stack["partial"] else
+               f"\nPartial result: {n} checks not finished.\n" if n else "\nPartial result.\n")
     template = string.Template((common.ROOT / "templates" / "stack.md").read_text(encoding="utf-8"))
     text = template.substitute(
         facts_as_of=stack["facts_as_of"],
         partial_note=partial,
-        assumed=_bullets([f"- {a['question']} {a['answer']}" if a.get("question") else f"- {a['id']}: {a['answer']}"
-                          for a in stack["assumed"]]),
+        assumed=_bullets([f"- {inline(a['question'])} {inline(a['answer'])}" if a.get("question")
+                          else f"- {inline(a['id'])}: {inline(a['answer'])}" for a in stack["assumed"]]),
         layers="\n\n".join(_layer(layer, index) for layer in stack["layers"]),
-        capabilities=_bullets([f"- {c['name']} ({c['layer']}): {OUTCOMES[c['outcome']]}" for c in stack["capabilities"]]),
-        risks=_bullets([f"- {layer['layer']}: {risk}" for layer in stack["layers"] for risk in layer["risks"]]),
+        capabilities=_bullets([f"- {inline(c['name'])} ({inline(c['layer'])}): {OUTCOMES[c['outcome']]}"
+                               for c in stack["capabilities"]]),
+        risks=_bullets([f"- {inline(layer['layer'])}: {inline(risk)}"
+                        for layer in stack["layers"] for risk in layer["risks"]]),
         cost=cost,
         to_verify=_bullets(to_verify),
-        accepted=_bullets([f"- {_short(a['subject'])}: {a['what']}" for a in stack["accepted"]]),
+        accepted=_bullets([f"- {inline(_short(a['subject']))}: {inline(a['what'])}" for a in stack["accepted"]]),
     )
     return re.sub(r"\r\n?", "\n", text)
 

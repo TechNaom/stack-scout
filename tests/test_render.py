@@ -46,6 +46,7 @@ class RenderTest(unittest.TestCase):
         out = render.render(self.stack, self.facts)
         self.assertNotIn("fastify/fastify", out)
         self.assertNotIn("dropped candidate", out)
+        self.assertIn("- brianc/node-postgres licence: no licence GitHub can identify", out)
 
     def test_partial_stack_starts_with_a_note_and_lists_unchecked(self):
         stack = copy.deepcopy(self.stack)
@@ -62,6 +63,29 @@ class RenderTest(unittest.TestCase):
             out = render.render(self.stack, facts)
             self.assertIn("[70001](https://github.com/expressjs/express)", out)
             self.assertNotIn("[69687]", out)
+
+    def test_text_cannot_add_headings_or_break_links(self):
+        stack = copy.deepcopy(self.stack)
+        stack["layers"][0]["choice"] = "x\n# Evil | y]("
+        stack["layers"][0]["reason"] = "line1\n## H"
+        stack["capabilities"][0]["name"] = "- [click](https://evil.example)"
+        out = render.render(stack, self.facts)
+        self.assertFalse(any(l.startswith("# Evil") for l in out.splitlines()))
+        self.assertFalse(any(l.startswith("## H") for l in out.splitlines()))
+        self.assertNotIn("[click](https://evil.example)", out)
+
+    def test_odd_urls_stay_one_link(self):
+        facts = [dict(f, source="https://e.com/a b)c") if (f["subject"], f["field"]) == ("github:expressjs/express", "stars")
+                 else f for f in self.facts]
+        out = render.render(self.stack, facts)
+        self.assertIn("[69687](https://e.com/a%20b%29c)", out)
+
+    def test_partial_with_nothing_unchecked(self):
+        stack = copy.deepcopy(self.stack)
+        stack["partial"] = True
+        out = render.render(stack, self.facts)
+        self.assertIn("Partial result.", out)
+        self.assertNotIn("0 checks", out)
 
     def test_pipes_in_table_cells_are_escaped(self):
         self.assertEqual(render.cell("a|b"), "a\\|b")
@@ -106,6 +130,17 @@ class CliTest(RenderTest):
         data = written.read_bytes()
         self.assertNotIn(b"\r\n", data)
         self.assertEqual(data.decode("utf-8"), render.render(self.stack, self.facts))
+
+    def test_cli_explicit_out_and_bad_paths(self):
+        stack_file = self.dir / "stack.json"
+        stack_file.write_text(json.dumps(self.stack), encoding="utf-8")
+        target = self.dir / "report.md"
+        self.assertEqual(self.run_cli(str(stack_file), "--facts", str(FIX / "facts.json"), "--out", str(target)),
+                         (0, {"ok": True, "out": str(target)}))
+        self.assertTrue(target.exists())
+        self.assertEqual(self.run_cli(str(stack_file), "--facts", str(FIX / "facts.json"), "--out", str(self.dir))[0], 2)
+        self.assertEqual(self.run_cli(str(self.dir / "missing.json"), "--facts", str(FIX / "facts.json"))[0], 2)
+        self.assertEqual(self.run_cli(str(stack_file), "--bogus", "x")[0], 2)
 
     def test_cli_invalid_stack_exits_2(self):
         stack = copy.deepcopy(self.stack)
