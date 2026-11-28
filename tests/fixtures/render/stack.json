@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "facts_as_of": "2026-11-27",
+  "partial": false,
+  "unchecked": [],
+  "assumed": [
+    {
+      "id": "hosting",
+      "answer": "serverless",
+      "question": "Where should it run?"
+    }
+  ],
+  "layers": [
+    {
+      "layer": "api",
+      "choice": "Express",
+      "reason": "Small HTTP layer the team already knows.",
+      "alternative": {
+        "name": "Fastify",
+        "why_not": "Fewer middleware packages | plugins the team uses."
+      },
+      "projects": [
+        {
+          "subject": "github:expressjs/express"
+        },
+        {
+          "subject": "github:helmetjs/helmet"
+        }
+      ],
+      "services": [],
+      "risks": [
+        "Middleware order is easy to get wrong."
+      ]
+    },
+    {
+      "layer": "storage",
+      "choice": "Postgres",
+      "reason": "Relational data with strong consistency.",
+      "alternative": {
+        "name": "MongoDB",
+        "why_not": "The data is relational."
+      },
+      "projects": [
+        {
+          "subject": "github:brianc/node-postgres"
+        }
+      ],
+      "services": [
+        {
+          "subject": "price:neon"
+        }
+      ],
+      "risks": []
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "c1",
+      "name": "Public REST API",
+      "layer": "api",
+      "outcome": "project"
+    },
+    {
+      "id": "c2",
+      "name": "Managed database",
+      "layer": "storage",
+      "outcome": "service"
+    },
+    {
+      "id": "c3",
+      "name": "Memo template rules",
+      "layer": "api",
+      "outcome": "build-yourself"
+    }
+  ],
+  "accepted": [],
+  "cost": {
+    "monthly_estimate": 0,
+    "currency": "USD",
+    "parts": [
+      {
+        "subject": "price:neon",
+        "monthly": 0
+      }
+    ],
+    "unknown_parts": []
+  }
+}
