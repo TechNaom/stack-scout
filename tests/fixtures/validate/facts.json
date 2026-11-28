@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "facts": [
+    {
+      "subject": "github:fastapi/fastapi",
+      "field": "exists",
+      "value": true,
+      "source": "https://github.com/fastapi/fastapi",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastapi/fastapi",
+      "field": "stars",
+      "value": 1,
+      "source": "https://github.com/fastapi/fastapi",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastapi/fastapi",
+      "field": "licence",
+      "value": "MIT",
+      "source": "https://github.com/fastapi/fastapi",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastapi/fastapi",
+      "field": "last_activity",
+      "value": "2026-11-20",
+      "source": "https://github.com/fastapi/fastapi",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastapi/fastapi",
+      "field": "archived",
+      "value": false,
+      "source": "https://github.com/fastapi/fastapi",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "github:fastapi/fastapi",
+      "field": "latest_release",
+      "value": "2026-10-01",
+      "source": "https://github.com/fastapi/fastapi",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    },
+    {
+      "subject": "price:aws-lambda",
+      "field": "price",
+      "value": null,
+      "to_verify": "pricing not checked yet",
+      "source": "https://aws.amazon.com/lambda/pricing/",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "by": "script"
+    }
+  ]
+}
