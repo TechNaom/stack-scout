@@ -2,6 +2,7 @@
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -99,6 +100,28 @@ def _check_skill(failures) -> int:
     return 10
 
 
+def _check_installers(failures) -> int:
+    """install.sh and install.ps1 (T11). Returns the number of checks run."""
+    sh = _text(ROOT / "install.sh", failures)
+    ps = _text(ROOT / "install.ps1", failures)
+    if sh and not (sh.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in sh):
+        failures.append("install.sh must start with #!/usr/bin/env bash and use set -euo pipefail")
+    for name, text in (("install.sh", sh), ("install.ps1", ps)):
+        if text and "--uninstall" not in text:
+            failures.append(f"{name} does not handle --uninstall")
+    for name, text in (("install.sh", sh), ("install.ps1", ps)):
+        if text and '.stack-scout"' not in text:
+            failures.append(f"{name} does not write the marker .stack-scout")
+    try:  # only in a git work tree (a copy for tests is not one)
+        out = subprocess.run(["git", "ls-files", "-s", "install.sh"], cwd=ROOT, capture_output=True, text=True,
+                             timeout=30)
+        if out.returncode == 0 and out.stdout.strip() and not out.stdout.startswith("100755"):
+            failures.append("install.sh is not executable in git (git add --chmod=+x install.sh)")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return 5
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     failures = []
@@ -141,6 +164,7 @@ def main() -> int:
         failures.append("LICENSE is missing")
 
     count += _check_skill(failures)
+    count += _check_installers(failures)
 
     if failures:
         for message in failures:
