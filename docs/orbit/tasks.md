@@ -73,7 +73,7 @@ Product-wide conventions (every card follows them):
 | T18 | Licence-conflict rules with the "distribute" answer, and `accepted` | R6 | `tests/test_validate_licence.py` | test OK | T17, T8 | S | #18 |
 | T19 | `facts.py record-price` (strict) and `skills/stack-scout/data/pricing-urls.json`; services checked in `validate.py` | R15, R9 | `tests/test_price.py`: amount on the page kept, missing amount "to verify" | test OK | T5, T8 | M | #19 |
 | T20 | `skills/stack-scout/data/compat.json` and the compatibility rules in `validate.py` | R16 | `tests/test_compat.py`: a planted mismatch fails | test OK | T8, T15 | M | #20 |
-| T21 | Full question bank and `answers.json` rules | R2, R3, R14 | `tests/test_answers.py`: missing id assumed, unknown id error | test OK | T10 | M | #21 |
+| T21 | Full question bank and `answers.json` rules; the bank keeps `null` defaults for hosting, sourcing and budget, and a missing `null`-default answer is never filled (R19) | R2, R3, R14, R19 | `tests/test_answers.py`: missing id assumed, unknown id error, missing hosting or sourcing never assumed | test OK | T10 | M | #21 |
 | T22 | Skill full flow: question screens, text fallback, drop rules, build-yourself, private terms, guard on own searches, cap, `stack.prev`, `.gitignore` note | R3, R4, R6, R7, R14, N1, N3 | `tests/check.py` rules for every instruction | full suite OK | T13-T21 | M | #22 |
 | T23 | `--adr` output and the ADR shape check | R8 | `tests/test_adr.py` | test OK | T22 | S | #23 |
 | T24 | Token redaction across every script | N6, security | `tests/test_redaction.py` | test OK | T13-T19 | S | #24 |
@@ -81,7 +81,7 @@ Product-wide conventions (every card follows them):
 | T26 | Test SOWs 14-20 with labels (planted relicensed, vulnerable, bot-only, fake) | R5, R6, N2 | fixture test | test OK | T25 | M | #26 |
 | T38 | Hosting and sourcing as hard rules: `stack.json` gains `hosting` and `sourcing` (from the answers, never a default); `validate.py` rejects a part that cannot run there or breaks the policy (a cloud-only service on-premises or air-gapped; any paid service under "open source only"); `skills/stack-scout/data/runs-where.json` says where each kind of service can run | R17, R18 | `tests/test_validate_hosting.py`: one failing stack per hosting model and per policy | test OK | T10, T19 | M | #48 |
 | T39 | Variants when nobody answered hosting or sourcing (non-interactive): `stack.json` holds one stack per variant, each marked "not chosen: you decide"; `render.py` shows them side by side with trade-offs and cost | R19 | `tests/test_variants.py`: a run with no hosting answer gives labelled variants, never one stack | test OK | T38 | M | #49 |
-| T40 | Cost in the right shape: monthly (cloud, paid), one-time (hardware, licences; self-hosted, device, air-gapped), "no running cost" (the user's own machine) in `stack.json` and `render.py` | R20 | `tests/test_render_cost.py`: one golden file per shape | test OK | T38 | S | #50 |
+| T40 | Cost in the right shape: `cost.kind` `monthly` (cloud, paid), `one-time` (hardware, licences; self-hosted, device, air-gapped) or `none` (the user's own machine), per part when mixed; the `stack` schema's `cost` (today `monthly_estimate`, `monthly`) widened to match; `render.py` prints each shape | R20 | `tests/test_render_cost.py`: one golden file per shape | test OK | T38 | S | #50 |
 
 ## M3 Evals
 
@@ -90,7 +90,7 @@ Product-wide conventions (every card follows them):
 | T27 | Eval harness: cases in Idea to Orbit's format, a manual workflow with a cost ceiling, `tests/transcript_check.py` (queries, tool calls, questions) | N1, N3, N7 | `tests/test_transcript_check.py` on recorded transcripts | test OK | T22 | M | #27 |
 | T28 | Eval cases: planted fake, archived, dead, bot-only, vulnerable and relicensed projects never kept | N2, R5, R6 | the cases themselves | 1 run per case passes | T27, T26 | M | #28 |
 | T29 | Eval cases: planted client name, and one that is a GitHub topic, in no query or web search | N3 | the cases | passes | T27 | S | #29 |
-| T30 | Eval cases: mismatch caught, non-interactive run lists assumptions (and never assumes hosting or sourcing: R19), no run picks hosting or sourcing for the user (R17, R18), 8 questions or fewer, about 200 calls or fewer, build-yourself outcome | R16, R14, R3, N1, R7 | the cases | passes | T27 | M | #30 |
+| T30 | Eval cases: mismatch caught, non-interactive run lists assumptions (and never assumes hosting or sourcing: R19), no run picks hosting or sourcing for the user (R17, R18; checked in the run transcript: no hosting or sourcing value that the user or the input file did not give), 8 questions or fewer, about 200 calls or fewer, build-yourself outcome | R16, R14, R3, N1, R7 | the cases | passes | T27 | M | #30 |
 | T31 | Facts-correct scorer (re-fetch every rendered fact) and timed runs on all 20 SOWs | N2, N4, R5 | `tests/test_scorer.py` | report in `docs/eval-results.md` | T28-T30 | M | #31 |
 | T32 | `stack.json` consumer contract test (how Idea to Orbit reads it) | R12 | `tests/test_contract.py` | test OK | T22 | S | #32 |
 
@@ -653,13 +653,15 @@ Serves: R2, R3, R4, R12, R14, R17, R18, R19. Depends on: T2, T6, T7, T8, T9. Siz
 
 **Interfaces**
 - `questions.json` (passes `questions.schema.json`; each `default` is one of its `options`, checked in
-  `tests/check.py`): the eight starter questions, in rank order. **A `null` default means the question is never assumed** (owner,
+  `tests/check.py`): the nine starter questions, in rank order (`hosting_more` only after its trigger). **A `null` default means the question is never assumed** (owner,
   2026-11-29: where it runs, open source or paid, and money are the user's call, every time):
   1. `private_names`: "Which names must never leave this machine (client, product, project)?" options
      "None", "I'll type them"; default "None".
   2. `hosting`: "Where will it run?" options "In a cloud", "Self-hosted or on-premises", "On the user's own
-     machine (desktop, CLI, plugin)", "On a device or offline (mobile, IoT, edge)"; **default null**. The screen's
-     own "Other" takes hybrid and air-gapped.
+     machine (desktop, CLI, plugin)", "Somewhere else: a device, hybrid or air-gapped"; **default null**. The last
+     option asks `hosting_more` next: "Which one?" options "On a device or offline (mobile, IoT, edge)", "Hybrid
+     (cloud and on-premises)", "Air-gapped (no internet at all)"; **default null**. Free text in the screen's own
+     "Other" is mapped to the nearest of the six, and the user is shown the mapping.
   3. `sourcing`: "Open source or paid?" options "Open source only", "Open source preferred", "Paid is fine where it
      saves time", "Paid preferred (speed, support)"; **default null**.
   4. `distribute`: "Will you distribute this product to others (sell, ship or host it for customers)?" options
@@ -718,7 +720,7 @@ Serves: R2, R3, R4, R12, R14, R17, R18, R19. Depends on: T2, T6, T7, T8, T9. Siz
 - New checks in `tests/check.py` (each a numbered check, so the `ok:` count grows): the skill frontmatter has `name` and `description`; the body mentions
   `guard.py terms`, `guard.py check`, `facts.py verify`, `validate.py` and `render.py`; the command file has
   `description` and `argument-hint`; `questions.json` passes its schema and every non-null default is an option;
-  `hosting`, `sourcing`, `budget` and `cloud_provider` have a `null` default; the skill body says a `null`-default
+  `hosting`, `hosting_more`, `sourcing`, `budget` and `cloud_provider` have a `null` default; the skill body says a `null`-default
   question is never assumed; every `$PY "$SS/scripts/X.py"` the skill names exists in `skills/stack-scout/scripts/`; the skill
   never puts a bare `python ` or `python3 ` before `"$SS` (it uses `$PY`).
 
