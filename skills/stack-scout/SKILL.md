@@ -38,9 +38,10 @@ This records the names that must never leave the machine. Step 4 runs it once mo
 ## 4. Open points: the interview
 
 Read the question bank, `$SS/questions.json`. A question counts as answered by the problem statement only when the
-statement says it explicitly; a hint is not an answer. Ask the open ones in rank order, at most 4 per question screen
-and at most 8 asked in all. When the 8 are used up, any remaining question that has a default takes its default
-(recorded as assumed); a question without a default is never dropped and is still asked.
+statement says it explicitly; a hint is not an answer. Ask the open ones at most 4 per question screen and at most 8 in
+all: first the `null`-default questions that apply (at most 4: `hosting`, one follow-up, `sourcing`, `budget`), then
+the others in rank order. When the 8 are used up, every remaining question has a default and takes it (recorded as
+assumed), so a question without a default is never dropped.
 
 - **A question with a default:** show the default first, labelled `<default> (Recommended; pick this if unsure)`,
   then its other options in bank order (the screen adds "Other" itself).
@@ -52,7 +53,7 @@ and at most 8 asked in all. When the 8 are used up, any remaining question that 
 `cloud_provider` and `budget`: where it runs, open source or paid, which cloud and the money. Show their options in
 bank order with no recommended option and nothing pre-selected; the user decides and you never pick for them.
 Free text in "Other" is mapped to the nearest option, and you tell the user which one. With `--defaults` or
-`--answers`, ask nothing and record the defaults you use as assumed; but if a `null`-default question that applies
+`--answers`, ask nothing, record the defaults you use as assumed, and still write them to `answers.json` (step below); but if a `null`-default question that applies
 (`hosting`; then `hosting_more` or `cloud_provider` as above; `sourcing`; `budget`) has no answer, stop before choosing
 anything: report the missing ids so the caller can give them in `--answers`, and end with
 `$PY "$SS/scripts/run.py" end --partial`.
