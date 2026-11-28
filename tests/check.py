@@ -1,6 +1,7 @@
 """Offline repository checks. Run: python tests/check.py"""
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +25,78 @@ def _load(path, failures):
 
 def _dict(value):
     return value if isinstance(value, dict) else {}
+
+
+SKILL_DIR = ROOT / "skills" / NAME
+NEVER_ASSUMED = ("hosting", "hosting_more", "sourcing", "cloud_provider", "budget")  # the user's call, every run
+SCRIPTS_NAMED = ("run.py", "guard.py terms", "guard.py check", "facts.py verify", "validate.py", "render.py")
+DEFAULTED = ("private_names", "distribute", "language", "scale")  # these may have a recommended answer
+
+
+def _text(path, failures):
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        failures.append(f"{path.relative_to(ROOT).as_posix()} is missing")
+        return ""
+
+
+def _frontmatter(text):
+    """The `key: value` lines between the leading --- fences; {} without them."""
+    match = re.match(r"---\n(.*?)\n---\n", text.replace("\r\n", "\n"), re.S)
+    if not match:
+        return {}
+    return dict(line.split(":", 1) for line in match.group(1).splitlines() if ":" in line)
+
+
+def _check_skill(failures) -> int:
+    """The skill, the command and the question bank (T10). Returns the number of checks run."""
+    skill = _text(SKILL_DIR / "SKILL.md", failures)
+    meta = _frontmatter(skill)
+    if not (meta.get("name", "").strip() == NAME and meta.get("description", "").strip()):
+        failures.append("SKILL.md frontmatter needs name: stack-scout and a description")
+    plain = skill.replace('"', "")  # $PY "$SS/scripts/guard.py" terms -> .../guard.py terms
+    missing = [s for s in SCRIPTS_NAMED if s not in plain]
+    if skill and missing:
+        failures.append(f"SKILL.md does not use: {', '.join(missing)}")
+    command = _frontmatter(_text(ROOT / "commands" / f"{NAME}.md", failures))
+    if not (command.get("description", "").strip() and command.get("argument-hint", "").strip()):
+        failures.append("commands/stack-scout.md frontmatter needs description and argument-hint")
+    bank = None
+    try:
+        bank = json.loads((SKILL_DIR / "questions.json").read_text(encoding="utf-8"))
+        sys.path.insert(0, str(SKILL_DIR / "scripts"))
+        import schema  # the skill's own validator
+        errors = schema.validate(bank, schema.load("questions"))
+        if errors:
+            failures.append(f"questions.json: {'; '.join(errors[:3])}")
+            bank = None
+    except (OSError, ValueError, ImportError) as exc:
+        failures.append(f"questions.json cannot be checked: {type(exc).__name__}")
+    bank = bank or []
+    wrong = [q["id"] for q in bank if q["default"] is not None and q["default"] not in q["options"]]
+    if wrong:
+        failures.append(f"questions.json: default not one of the options: {', '.join(wrong)}")
+    by_id = {q["id"]: q for q in bank}
+    assumed = [i for i in NEVER_ASSUMED if i not in by_id or by_id[i]["default"] is not None]
+    if assumed:
+        failures.append(f"questions.json: never-assumed questions missing or with a default: {', '.join(assumed)}")
+    if skill and "never assumed" not in skill:
+        failures.append("SKILL.md does not say a null-default question is never assumed")
+    rule = " ".join(par for par in re.split(r"\n\s*\n", skill) if "never assumed" in par)
+    unnamed = [i for i in NEVER_ASSUMED if skill and f"`{i}`" not in rule]
+    if unnamed:
+        failures.append(f"SKILL.md never-assumed rule does not name: {', '.join(unnamed)}")
+    lost = [i for i in DEFAULTED if i in by_id and by_id[i]["default"] is None]
+    if lost:
+        failures.append(f"questions.json: question should keep a default: {', '.join(lost)}")
+    named = set(re.findall(r'\$PY "\$SS/scripts/([\w.-]+\.py)"', skill))
+    absent = sorted(n for n in named if not (SKILL_DIR / "scripts" / n).is_file())
+    if absent:
+        failures.append(f"SKILL.md names scripts that do not exist: {', '.join(absent)}")
+    if re.search(r'\bpython3? "\$SS', skill):
+        failures.append('SKILL.md runs a bare python or python3 before "$SS" (use $PY)')
+    return 10
 
 
 def main() -> int:
@@ -66,6 +139,8 @@ def main() -> int:
     count += 1
     if not (ROOT / "LICENSE").is_file():
         failures.append("LICENSE is missing")
+
+    count += _check_skill(failures)
 
     if failures:
         for message in failures:

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "hosting",
+    "ask": "Where will it run?",
+    "options": [
+      "In a cloud",
+      "Self-hosted or on-premises"
+    ],
+    "default": 5,
+    "changes": [
+      "hosting",
+      "cost"
+    ],
+    "rank": 1
+  }
+]

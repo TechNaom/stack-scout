@@ -57,7 +57,7 @@ Product-wide conventions (every card follows them):
 | T7 | `facts.py verify`: batched GraphQL, REST-only mode, bot rule | R5, R6, N6 | `tests/test_facts_verify.py` against the mock server | the facts test is OK | T5, T6 | M | #7 (done) |
 | T8 | `validate.py`: schema, subjects, required fields, prose rules | N2, R9, R10 | `tests/test_validate.py` with the good and bad prose lists | the validate test is OK | T2, T4 | M | #8 (done) |
 | T9 | `render.py`: `stack.md` from `stack.json` and the facts file | R7, R9, R10 | `tests/test_render.py`: golden file, every fact linked | the render test is OK | T8 | M | #9 (done) |
-| T10 | Starter question bank, the skill and the `/stack-scout` command | R2, R3, R4, R12, R14 | `tests/check.py`: skill and command shape, questions pass their schema | full suite OK | T2, T6, T7, T8, T9 | M | #10 |
+| T10 | Starter question bank, the skill and the `/stack-scout` command | R2, R3, R4, R12, R14 | `tests/check.py`: skill and command shape, questions pass their schema | full suite OK | T2, T6, T7, T8, T9 | M | #10 (done) |
 | T11 | Installers and their CI test | R11 | `tests/test_install.py`: install, rerun, uninstall into a temp config | CI green on 3 platforms | T10 | M | #11 |
 | T12 | End to end: live smoke and one real skill run | R1, R5, R7 | `tests/smoke_live.py` (skipped without a token) | live smoke prints `ok`; a fresh agent's skill run on SOW 01 writes a validated `stack.md` | T11, T3 | S | #12 |
 
@@ -737,8 +737,8 @@ T12's done check. The guardrails in code are `validate.py` (T8) and `guard.py` (
 
 **Watch out:** the question screen allows at most 4 questions and 2-4 options each; the default shown first is
 one of the question's own options, so a bank question may have up to 4 options and all of them fit. Bank option
-lists are **not** in display order: the skill moves the default to the front (for `cloud`, "No preference"
-comes first on screen). No Windows backslashes in the skill's commands. If the question tool is missing, ask the
+lists are **not** in display order: the skill moves the default to the front, and a `null`-default question (hosting, sourcing,
+budget, cloud provider) keeps bank order with nothing marked recommended. No Windows backslashes in the skill's commands. If the question tool is missing, ask the
 same questions as a numbered text list.
 
 ### T11 Installers and their CI test

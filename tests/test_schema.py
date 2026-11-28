@@ -30,6 +30,7 @@ BAD = {
     "labels.bad-unknown-secret.json": "$[0].planted.secret: not allowed",
     "labels.bad-url-fake.json": "$[0].planted.fake[0]: does not match",
     "labels.bad-wrong-format.json": "$[0].format: not one of",
+    "questions.bad-number-default.json": "$[0].default: expected string or null",
     "questions.bad-one-options.json": "$[0].options: fewer than 2 items",
     "questions.bad-upper-id.json": "$[0].id: does not match",
     "questions.bad-zero-rank.json": "$[0].rank: below minimum 1",
