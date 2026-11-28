@@ -13,6 +13,7 @@ import re
 import sys
 
 import common
+import guard
 import schema
 
 MONTHS = ("january|february|march|april|may|june|july|august|september|october|november|december|"
@@ -22,11 +23,16 @@ FACT_SHAPES = [re.compile(p, re.IGNORECASE) for p in [
     r"\b\d{1,3}(?:,\d{3})+\b",                                             # 12,000
     r"\b\d[\d,.]*\s+(?:stars?|forks?|downloads?|contributors?|commits?|users?|issues?)\b",
     r"\d\s?%|\bpercent\b",
-    r"[$€£₹]\s?\d|\d\s?[$€£₹]",
-    r"\b(?:USD|INR|EUR|GBP|Rs\.?)\s?\d|\d\s?(?:USD|INR|EUR|GBP)\b",
+    r"[$€£₹]\s?\d[\d,.]*|\d[\d,.]*\s?[$€£₹]",
+    r"\b(?:USD|INR|EUR|GBP|Rs\.?)\s?\d[\d,.]*|\d[\d,.]*\s?(?:USD|INR|EUR|GBP)\b",
     r"\b\d{4}-\d{2}-\d{2}\b",
     rf"\b(?:{MONTHS})\.?\s+\d{{4}}\b",
     r"\b(?:in|since|by|until)\s+(?:19[9]\d|20\d\d)\b",
+    r"\d\s?★",                                                        # 40 stars drawn as a symbol
+    r"\b\d+(?:\.\d+)?\s+(?:thousand|million|billion)\b",                  # 1.2 million
+    r"\bQ[1-4]\s+(?:19|20)\d\d\b",                                         # Q3 2024
+    r"\b(?:L|A)?GPL(?:v\d)?\b",                                            # GPLv3, LGPL: a licence with no id
+    r"\bApache\s+2(?:\.0)?\b",                                             # Apache 2.0
 ]]
 
 
@@ -38,7 +44,8 @@ def prose_errors(text: str, licences: dict) -> list:
     """The fact-shaped pieces in text (empty when the text is allowed)."""
     found = [m.group(0) for pattern in FACT_SHAPES for m in pattern.finditer(text)]
     for lid in licences["ids"]:
-        m = re.search(rf"(?<![\w.-]){re.escape(lid)}(?![\w.-])", text, re.IGNORECASE)
+        # whole token: not inside "commit"; a full stop or "-licensed" after it still counts ("MIT.", "MIT-licensed")
+        m = re.search(rf"(?<![\w.-]){re.escape(lid)}(?!\w|\.\w|-(?!licen[cs]ed\b))", text, re.IGNORECASE)
         if m:
             found.append(m.group(0))
     low = text.lower()
@@ -75,21 +82,38 @@ def _prose(stack):
 
 
 def _terms():
+    """(private, extracted) from terms.json. A damaged file fails closed: names could slip through otherwise."""
     path = common.state_dir() / "terms.json"
     if not path.exists():
-        return [], []
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return list(data.get("private") or []), list(data.get("extracted") or [])
+        return set(), set()
+    damaged = common.CoreError("terms.json is damaged: run guard.py terms again")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise damaged from None
+    if not isinstance(data, dict):
+        raise damaged
+    out = []
+    for key in ("private", "extracted"):
+        items = data.get(key) or []
+        if not isinstance(items, list) or not all(isinstance(t, str) for t in items):
+            raise damaged
+        out.append({t for t in items if t.strip()})
+    return out[0], out[1]
 
 
-def _mentions(text, terms):
-    return any(re.search(rf"(?<![^\W_]){re.escape(t)}(?![^\W_])", text, re.IGNORECASE) for t in terms if t)
+def _blocked(stack, private, extracted) -> list:
+    """Paths of strings the search guard would block, using the guard's own matching (parts, variants)."""
+    if not private and not extracted:
+        return []
+    tech = guard.load_words("tech-terms.txt")
+    return [path for path, text in _strings(stack) if guard.check(text, private, extracted, tech)]
 
 
 def warnings(stack: dict) -> list:
     """Strings that contain a term extracted from the SOW: maybe a client name, maybe a false positive."""
     _, extracted = _terms()
-    return [f"{path}: may name the client (extracted term)" for path, text in _strings(stack) if _mentions(text, extracted)]
+    return [f"{path}: may name the client (extracted term)" for path in _blocked(stack, set(), extracted)]
 
 
 def validate(stack: dict, facts: list, rules: dict, licences: dict) -> list:
@@ -97,6 +121,9 @@ def validate(stack: dict, facts: list, rules: dict, licences: dict) -> list:
     errors = schema.validate(stack, schema.load("stack"))
     if errors:
         return errors
+    if not isinstance(facts, list) or not all(
+            isinstance(f, dict) and isinstance(f.get("subject"), str) and isinstance(f.get("field"), str) for f in facts):
+        raise common.CoreError("the facts file is damaged: each fact needs a subject and a field")
     have = {(f["subject"], f["field"]) for f in facts}
     subjects = {f["subject"] for f in facts}
     used = []
@@ -117,7 +144,7 @@ def validate(stack: dict, facts: list, rules: dict, licences: dict) -> list:
         for piece in prose_errors(text, licences):
             errors.append(f'{path}: fact-shaped text "{piece}"')
     private, _ = _terms()
-    errors += [f"{path}: private term" for path, text in _strings(stack) if _mentions(text, private)]
+    errors += [f"{path}: private term" for path in _blocked(stack, private, set())]
     layers = {layer["layer"]: layer for layer in stack["layers"]}
     for i, cap in enumerate(stack["capabilities"]):
         layer = layers.get(cap["layer"])
@@ -156,7 +183,7 @@ def main(argv) -> int:
         else:
             raise common.CoreError("no --facts and no valid facts_as_of in the stack")
         facts = _load_json(facts_file, "facts file")
-        facts = facts.get("facts", []) if isinstance(facts, dict) else []
+        facts = facts.get("facts") if isinstance(facts, dict) else None
         errors = validate(stack, facts, common.load_rules(), load_licences())
     except (common.CoreError, OSError) as exc:
         errors = [str(exc)]
