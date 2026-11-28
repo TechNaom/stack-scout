@@ -22,14 +22,21 @@ OUTCOMES = {"project": "open-source project", "service": "managed service", "bui
 
 
 MARKDOWN = re.compile(r"([\\`*_\[\]()<>])")
-LINE_START = re.compile(r"^(\s*)([#>+-]|\d+[.)])")
+LINE_START = re.compile(r"^(\s*)(?:([#>+-])|(\d+)([.)]))")
+
+
+def _no_block(m) -> str:
+    """'# x' -> '\\# x'; '1. x' -> '1\\. x' (escape the mark that would start a heading, quote or list)."""
+    if m.group(2):
+        return m.group(1) + "\\" + m.group(2)
+    return m.group(1) + m.group(3) + "\\" + m.group(4)
 
 
 def inline(text) -> str:
     """Text from stack.json or the facts, safe as running Markdown: one line, no links, headings or lists."""
     flat = " ".join(str(text).split())
     flat = MARKDOWN.sub(r"\\\1", flat)
-    return LINE_START.sub(lambda m: m.group(1) + "\\" + m.group(2), flat)
+    return LINE_START.sub(_no_block, flat)
 
 
 def cell(text) -> str:
@@ -38,7 +45,9 @@ def cell(text) -> str:
 
 
 def url(link: str) -> str:
-    """A link target that stays one link: spaces, brackets and parentheses percent-encoded."""
+    """A link target that stays one link: https only; spaces, brackets and parentheses percent-encoded."""
+    if not str(link).startswith("https://"):
+        raise ValueError(["a fact's source is not an https:// link"])
     return urllib.parse.quote(str(link), safe=":/?#&=%~+,;@!$*'-_.")
 
 

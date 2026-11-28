@@ -51,6 +51,7 @@ Started: 2026-11-27
 
 ## Log
 
+- 2026-11-29 T9 done: render.py writes stack.md from stack.json and the facts (every value a link, to-verify list, partial note). Tests 249 -> 280; 19 mutants killed. Check found Markdown injection and unsafe links; fixed. Flaky T4 lock tests under load filed as #46. Free workers paused for build work (0 of 10 drafts usable as is). Next: T10 (#10).
 - 2026-11-28 T8 done: validate.py (schema, facts behind every subject, required fields, prose rules, private terms through the guard). Tests 217 -> 249; 37 mutants killed. Check found damaged inputs crashing and a string private list splitting into letters; fixed fail-closed. Next: T9 (#9).
 - 2026-11-28 T7 done: facts.py verify (GraphQL batches of 20, REST-only mode, bot rule, rate limits as partial runs, to-verify). Tests 197 -> 217. Check found facts thrown away on an empty repository and a hidden repo failing the run; fixed; 17 mutants killed. Free-worker draft had 9 bugs, rewritten. Next: T8 (#8).
 - 2026-11-28 T6 done (PR #43): search guard and word lists. Tests 171 -> 197. Leak hunt found 3 must + 4 card-rule leaks, all fixed in the safe direction; owner decisions on name-like tech words and surnames recorded in evidence/T6.md; known limit: a tech word inside a client name passes alone. Free workers: 6 drafts, 0 usable as is. Next: T7 (#7).

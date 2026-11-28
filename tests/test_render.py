@@ -80,6 +80,16 @@ class RenderTest(unittest.TestCase):
         out = render.render(self.stack, facts)
         self.assertIn("[69687](https://e.com/a%20b%29c)", out)
 
+    def test_only_https_links(self):
+        facts = [dict(f, source="javascript:alert(1)") if (f["subject"], f["field"]) == ("github:expressjs/express", "stars")
+                 else f for f in self.facts]
+        with self.assertRaises(ValueError):
+            render.render(self.stack, facts)
+
+    def test_numbered_start_escapes_the_dot(self):
+        self.assertEqual(render.inline("1. first"), "1\. first")
+        self.assertEqual(render.inline("2) second"), "2\) second")
+
     def test_partial_with_nothing_unchecked(self):
         stack = copy.deepcopy(self.stack)
         stack["partial"] = True

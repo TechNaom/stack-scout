@@ -56,7 +56,7 @@ Product-wide conventions (every card follows them):
 | T6 | `guard.py` and its word lists | N3 | `tests/test_guard.py` incl. a private name that is also a tech term | the guard test is OK | T4 | M | #6 (done) |
 | T7 | `facts.py verify`: batched GraphQL, REST-only mode, bot rule | R5, R6, N6 | `tests/test_facts_verify.py` against the mock server | the facts test is OK | T5, T6 | M | #7 (done) |
 | T8 | `validate.py`: schema, subjects, required fields, prose rules | N2, R9, R10 | `tests/test_validate.py` with the good and bad prose lists | the validate test is OK | T2, T4 | M | #8 (done) |
-| T9 | `render.py`: `stack.md` from `stack.json` and the facts file | R7, R9, R10 | `tests/test_render.py`: golden file, every fact linked | the render test is OK | T8 | M | #9 |
+| T9 | `render.py`: `stack.md` from `stack.json` and the facts file | R7, R9, R10 | `tests/test_render.py`: golden file, every fact linked | the render test is OK | T8 | M | #9 (done) |
 | T10 | Starter question bank, the skill and the `/stack-scout` command | R2, R3, R4, R12, R14 | `tests/check.py`: skill and command shape, questions pass their schema | full suite OK | T2, T6, T7, T8, T9 | M | #10 |
 | T11 | Installers and their CI test | R11 | `tests/test_install.py`: install, rerun, uninstall into a temp config | CI green on 3 platforms | T10 | M | #11 |
 | T12 | End to end: live smoke and one real skill run | R1, R5, R7 | `tests/smoke_live.py` (skipped without a token) | live smoke prints `ok`; a fresh agent's skill run on SOW 01 writes a validated `stack.md` | T11, T3 | S | #12 |
