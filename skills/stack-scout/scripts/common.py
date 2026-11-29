@@ -388,7 +388,7 @@ def http_json(
     retries: int = 3,
 ) -> tuple[int, dict | list | None]:
     """
-    Perform an HTTP request with JSON request/response, retrying on rate limits.
+    Perform an HTTP request with JSON request/response, retrying on rate limits and gateway errors (502-504).
 
     Args:
         method: HTTP method (GET, POST, etc.).
@@ -479,6 +479,13 @@ def http_json(
 
                 # Retries exhausted
                 raise RateLimited(status, reset_at)
+
+            # A gateway error (502, 503, 504) is usually a short outage: back off 2, 4, 8 s like a rate limit, then
+            # raise. Safe to repeat because every call Stack Scout makes only reads (GraphQL and OSV POSTs are queries).
+            if status in (502, 503, 504) and attempt < retries:
+                if os.environ.get("STACK_SCOUT_NO_SLEEP") != "1":
+                    time.sleep(2 ** (attempt + 1))
+                continue
 
             # 404 is not an error for this function
             if status == 404:

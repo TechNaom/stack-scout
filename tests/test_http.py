@@ -129,6 +129,32 @@ class TestHTTP(unittest.TestCase):
         self.assertEqual(ctx.exception.reset_at, reset)
         self.assertEqual(len(api.requests), 1)
 
+    def test_a_502_then_200_succeeds(self):
+        # T12 plugin run: GitHub answered 502 and 504 for a minute; a gateway error is retried like a rate limit.
+        with MockAPI() as api:
+            api.route("GET", "/x", [(502, {}, None), (200, {}, {"ok": True})])
+            self.assertEqual(common.http_json("GET", f"{api.url}/x"), (200, {"ok": True}))
+        self.assertEqual(len(api.requests), 2)
+
+    def test_gateway_errors_back_off_then_raise_without_token(self):
+        os.environ.pop("STACK_SCOUT_NO_SLEEP", None)
+        token = "ghp_" + "y" * 36
+        with MockAPI() as api, mock.patch.object(common.time, "sleep") as sleep:
+            api.route("GET", "/x", [(503, {}, None), (504, {}, None), (503, {}, None)])
+            with self.assertRaises(RuntimeError) as ctx:
+                common.http_json("GET", f"{api.url}/x", token=token, retries=2)
+        self.assertEqual(len(api.requests), 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [2, 4])
+        self.assertIn("HTTP 503", str(ctx.exception))
+        self.assertNotIn(token, str(ctx.exception))
+
+    def test_a_500_is_not_retried(self):
+        with MockAPI() as api:
+            api.route("GET", "/x", [(500, {}, None), (200, {}, {"ok": True})])
+            with self.assertRaises(RuntimeError):
+                common.http_json("GET", f"{api.url}/x")
+        self.assertEqual(len(api.requests), 1)
+
     def test_default_back_off_is_2_4_8_seconds(self):
         os.environ.pop("STACK_SCOUT_NO_SLEEP", None)
         with MockAPI() as api, mock.patch.object(common.time, "sleep") as sleep:
