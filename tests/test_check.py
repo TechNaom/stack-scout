@@ -15,6 +15,8 @@ def _copy_repo():
     shutil.copy2(helpers.ROOT / "LICENSE", root / "LICENSE")
     shutil.copytree(helpers.ROOT / "skills", root / "skills", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(helpers.ROOT / "commands", root / "commands")
+    for name in ("install.sh", "install.ps1"):
+        shutil.copy2(helpers.ROOT / name, root / name)
     (root / "tests").mkdir()
     shutil.copy2(helpers.ROOT / "tests" / "check.py", root / "tests" / "check.py")
     return root
@@ -49,7 +51,7 @@ class CheckScriptTest(unittest.TestCase):
     def test_good_copy_passes(self):
         result = _run(_copy_repo())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("ok: 17 checks", result.stdout.decode("utf-8"))
+        self.assertIn("ok: 22 checks", result.stdout.decode("utf-8"))
 
     def test_missing_plugin_json(self):
         root = _copy_repo()
@@ -188,6 +190,36 @@ class CheckScriptTest(unittest.TestCase):
         root = _copy_repo()
         (root / "skills" / "stack-scout" / "questions.json").write_text("{", encoding="utf-8")
         self.assert_fails_cleanly(root, "questions.json cannot be checked")
+
+
+    def _installer_edit(self, name, old, new):
+        root = _copy_repo()
+        path = root / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+        return root
+
+    def test_installer_missing(self):
+        root = _copy_repo()
+        (root / "install.ps1").unlink()
+        self.assert_fails_cleanly(root, "install.ps1 is missing")
+
+    def test_install_sh_needs_strict_mode(self):
+        self.assert_fails_cleanly(self._installer_edit("install.sh", "set -euo pipefail", "set -e"),
+                                  "set -euo pipefail")
+
+    def test_install_sh_needs_the_shebang(self):
+        self.assert_fails_cleanly(self._installer_edit("install.sh", "#!/usr/bin/env bash", "#!/bin/sh"),
+                                  "#!/usr/bin/env bash")
+
+    def test_installers_handle_uninstall(self):
+        self.assert_fails_cleanly(self._installer_edit("install.ps1", "--uninstall", "--remove"),
+                                  "install.ps1 does not handle --uninstall")
+
+    def test_installers_write_the_marker(self):
+        self.assert_fails_cleanly(self._installer_edit("install.sh", ".stack-scout\"", ".mine\""),
+                                  "install.sh does not write the marker")
 
 
 if __name__ == "__main__":
