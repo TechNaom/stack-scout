@@ -44,7 +44,7 @@ class ExtractTest(unittest.TestCase):
 
     def test_generic_sow_words_are_not_names(self):
         # T12 live run: a generic SOW blocked "extract" and "PDF", the words a search needs most.
-        sow = ("Background. Given a filing, are the gaps clear? Extract tables. Extracting is slow. Pulling data. "
+        sow = ("Are there gaps? Gaps remain. Background. Given a filing, are the gaps clear? Extract tables. Extracting is slow. Pulling data. "
                "Draft the memo. Drafting takes time. Render it. Rendering, then Export to PDF. Technical notes. "
                "Runs inside a VPC. Halvorsen pays.")
         got = guard.extract_terms(sow, self.common, self.tech)
