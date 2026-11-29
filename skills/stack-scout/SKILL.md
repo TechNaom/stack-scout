@@ -94,7 +94,7 @@ $PY "$SS/scripts/facts.py" verify owner/repo [owner/repo ...]
 
 **Exit 3 is not an error:** GitHub rate-limited the run. What was checked is saved; every repository in `unchecked`
 goes into the stack's `unchecked` list, is never chosen as checked, and the run ends partial (step 10). Do not retry
-in a loop. **Any other failure** (`{"ok": false}`, for example an HTTP 502): run the same command once more; if it
+in a loop. **Any other failure** (`{"ok": false}`, for example a GitHub outage that outlasts the script's own retries): run the same command once more; if it
 fails again, the repositories it named are `unchecked` and the run ends partial.
 
 `verify` prints only what it checked. Each candidate's values (`exists`, `archived`, `last_activity`, `licence`)
