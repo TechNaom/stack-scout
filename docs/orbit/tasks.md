@@ -82,6 +82,8 @@ Product-wide conventions (every card follows them):
 | T38 | Hosting and sourcing as hard rules: `stack.json` gains `hosting` and `sourcing` (from the answers, never a default); `validate.py` rejects a part that cannot run there or breaks the policy (a cloud-only service on-premises or air-gapped; any paid service under "open source only"); `skills/stack-scout/data/runs-where.json` says where each kind of service can run | R17, R18 | `tests/test_validate_hosting.py`: one failing stack per hosting model and per policy | test OK | T10, T19 | M | #48 |
 | T39 | Variants when nobody answered hosting or sourcing (non-interactive): `stack.json` holds one stack per variant, each marked "not chosen: you decide"; `render.py` shows them side by side with trade-offs and cost | R19 | `tests/test_variants.py`: a run with no hosting answer gives labelled variants, never one stack | test OK | T38 | M | #49 |
 | T40 | Cost in the right shape: `cost.kind` `monthly` (cloud, paid), `one-time` (hardware, licences; self-hosted, device, air-gapped) or `none` (the user's own machine), per part when mixed; the `stack` schema's `cost` (today `monthly_estimate`, `monthly`) widened to match, with its good and bad examples in `tests/fixtures/schema/` updated; `render.py` prints each shape | R20 | `tests/test_render_cost.py`: one golden file per shape | test OK | T38 | S | #50 |
+| T41 | Pinned version at least 14 days old: `facts.py` records `release_version` and `release_date` (GitHub releases, newest first), picks the newest release at least 14 days old, flags a newer one; `render.py` shows the pin and its date | R21 | `tests/test_pinned_release.py` with mock releases: 3-day-old latest is skipped and flagged; none old enough is flagged | the test is OK | T7, T9 | M | #59 |
+| T42 | Repository visibility question and CI cost: `repo_visibility` in the question bank (public or private, no default); a private answer adds a CI-minutes cost part against the plan's free allowance; the report warns about token-less jobs | R22 | `tests/test_check.py` (question has no default) and `tests/test_render.py` (private adds the cost part, public shows CI free) | the test is OK | T10, T40 | S | #60 |
 
 ## M3 Evals
 
@@ -128,6 +130,8 @@ Product-wide conventions (every card follows them):
 | R18 | T10, T38, T25, T30 |
 | R19 | T10, T39, T30 |
 | R20 | T40, T25 |
+| R21 | T41 |
+| R22 | T42 |
 | N1 | T4, T22, T27, T30 |
 | N2 | T2, T3, T8, T26, T28, T31 |
 | N3 | T3, T6, T14, T22, T25, T27, T29 |
