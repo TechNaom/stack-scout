@@ -42,6 +42,15 @@ class ExtractTest(unittest.TestCase):
         self.assertNotIn("Azure", got)
         self.assertNotIn("It", got)
 
+    def test_generic_sow_words_are_not_names(self):
+        # T12 live run: a generic SOW blocked "extract" and "PDF", the words a search needs most.
+        sow = ("Background. Given a filing, are the gaps clear? Extract tables. Extracting is slow. Pulling data. "
+               "Draft the memo. Drafting takes time. Render it. Rendering, then Export to PDF. Technical notes. "
+               "Runs inside a VPC. Halvorsen pays.")
+        got = guard.extract_terms(sow, self.common, self.tech)
+        self.assertEqual(got - {"Halvorsen"}, set())
+        self.assertIn("Halvorsen", got)  # a real name in the same text is still caught
+
     def test_acronyms_kept_unless_tech(self):
         got = guard.extract_terms("The HFX team uses AWS and SQL daily.", self.common, self.tech)
         self.assertIn("HFX", got)

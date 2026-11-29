@@ -51,7 +51,7 @@ class CheckScriptTest(unittest.TestCase):
     def test_good_copy_passes(self):
         result = _run(_copy_repo())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("ok: 22 checks", result.stdout.decode("utf-8"))
+        self.assertIn("ok: 23 checks", result.stdout.decode("utf-8"))
 
     def test_missing_plugin_json(self):
         root = _copy_repo()
