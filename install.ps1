@@ -20,7 +20,12 @@ $marker = Join-Path $skill ".stack-scout"
 $version = (Get-Content -Raw -Encoding UTF8 (Join-Path (Join-Path $src ".claude-plugin") "plugin.json") | ConvertFrom-Json).version
 
 function Stop-Install([string]$Message) { [Console]::Error.WriteLine("Stopped: $Message; nothing was changed."); exit 1 }
-function Get-Hash([string]$Path) { (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLower() }
+# .NET directly, not Get-FileHash: Windows PowerShell 5.1 started from PowerShell 7 can fail to load that cmdlet.
+function Get-Hash([string]$Path) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([System.IO.File]::ReadAllBytes($Path)) } finally { $sha.Dispose() }
+    return (($bytes | ForEach-Object { $_.ToString("x2") }) -join "")
+}
 function Get-MarkedHash {
     if (-not (Test-Path -LiteralPath $marker)) { return "" }
     foreach ($line in (Get-Content -LiteralPath $marker -Encoding UTF8)) {
