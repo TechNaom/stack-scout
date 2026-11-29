@@ -841,6 +841,6 @@ Serves: R1, R5, R7. Depends on: T11, T3. Size: S. Issue: #12
 **Done check:** `python tests/smoke_live.py` prints `ok`; `validate.py` on the fresh agent's `stack.json` prints
 `{"ok": true}`.
 
-**Watch out:** `request/request` is used because it is archived; confirm that in step 1's output, and pick
+**Watch out:** `atom/atom` is used because it is archived (`request/request` was not); confirm that in step 1's output, and pick
 another archived repository (and update this card) if it ever is not. Use the owner's `gh` login, never a token
 pasted in chat.
