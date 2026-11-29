@@ -16,7 +16,8 @@ Run every script with the user's project folder as the working directory, so `.s
 
 ## 2. Start the run
 
-Pick `PY`: the first of `python3`, `python` whose `--version` is 3.10 or later. Then:
+Pick `PY`: the first of `python3`, `python` whose `--version` prints 3.10 or later. Skip one that fails or prints
+no version (on Windows, `python3` can be a Store stub that only offers to install Python). Then:
 
 ```bash
 $PY "$SS/scripts/run.py" start
@@ -53,7 +54,8 @@ assumed), so a question without a default is never dropped.
 `cloud_provider` and `budget`: where it runs, open source or paid, which cloud and the money. Show their options in
 bank order with no recommended option and nothing pre-selected; the user decides and you never pick for them.
 Free text in "Other" is mapped to the nearest option, and you tell the user which one. With `--defaults` or
-`--answers`, ask nothing, record the defaults you use as assumed, and still write them to `answers.json` (step below); but if a `null`-default question that applies
+`--answers`, ask nothing; an answer the problem states plainly (for example "internal use only", "in Python") is
+an answer, not a default; record only the defaults you use as assumed, and still write them to `answers.json` (step below); but if a `null`-default question that applies
 (`hosting`; then `hosting_more` or `cloud_provider` as above; `sourcing`; `budget`) has no answer, stop before choosing
 anything: report the missing ids so the caller can give them in `--answers`, and end with
 `$PY "$SS/scripts/run.py" end --partial`.
@@ -92,14 +94,20 @@ $PY "$SS/scripts/facts.py" verify owner/repo [owner/repo ...]
 
 **Exit 3 is not an error:** GitHub rate-limited the run. What was checked is saved; every repository in `unchecked`
 goes into the stack's `unchecked` list, is never chosen as checked, and the run ends partial (step 10). Do not retry
-in a loop.
+in a loop. **Any other failure** (`{"ok": false}`, for example an HTTP 502): run the same command once more; if it
+fails again, the repositories it named are `unchecked` and the run ends partial.
+
+`verify` prints only what it checked. Each candidate's values (`exists`, `archived`, `last_activity`, `licence`)
+are in the facts file, `.stack-scout/facts-<today>.json` (one JSON fact per subject and field); read them there
+for step 7, and never copy them into `stack.json`.
 
 ## 7. Choose
 
 Drop candidates with `exists = false`, `archived = true`, or `last_activity` older than `dead_after_months` in
 `$SS/data/rules.json`. A candidate whose `last_activity` is "to verify" (bot-only history) is **kept but never
 preferred**: choose it only when no candidate has a confirmed recent `last_activity`, and then name the risk in
-`risks`; it also shows under "To verify". A capability with no candidate left gets outcome `build-yourself`, or,
+`risks`; it also shows under "To verify". A `licence` that is "to verify" (no licence GitHub can identify) is treated the
+same way: kept, never preferred over a candidate with an identified licence, and named in `risks`. A capability with no candidate left gets outcome `build-yourself`, or,
 where the sourcing answer allows paid, `service` with a `price:<service>` subject recorded by:
 
 ```bash
@@ -110,7 +118,8 @@ $PY "$SS/scripts/facts.py" to-verify price:<service> price "pricing not checked 
 
 Write `stack.json` in the project folder, following `$SS/schema/stack.schema.json`. It holds references only
 (subjects), never copied facts. List every default you used in `assumed` (`private_names`, if listed, reads
-"(kept private)"), and set `partial` and `unchecked` from step 6. Prose (reasons, why-nots, risks) never contains a
+"(kept private)"), and set `partial` and `unchecked` from step 6. `accepted` lists a known issue the user chose to live with (a
+subject and what is accepted, for example an advisory with no fix); leave it empty when nothing was accepted. Prose (reasons, why-nots, risks) never contains a
 count, a percentage, a price, a date or a licence name: those come from the facts file.
 
 ## 9. Validate, then render

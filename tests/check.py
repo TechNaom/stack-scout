@@ -97,7 +97,16 @@ def _check_skill(failures) -> int:
         failures.append(f"SKILL.md names scripts that do not exist: {', '.join(absent)}")
     if re.search(r'\bpython3? "\$SS', skill):
         failures.append('SKILL.md runs a bare python or python3 before "$SS" (use $PY)')
-    return 10
+    # T12 live run: each place a fresh agent had to guess is now written down.
+    for phrase, why in [("Store stub", "a python3 that only offers to install Python is skipped"),
+                        ("an answer, not a default","an answer the problem states is not a default"),
+                        ("**Any other failure**", "a facts.py failure other than exit 3 is retried once"),
+                        ("facts-<today>.json", "where verify's values are read"),
+                        ("A `licence` that is \"to verify\"", "a licence GitHub cannot identify"),
+                        ("`accepted` lists", "what goes in accepted")]:
+        if skill and phrase not in skill:
+            failures.append(f"SKILL.md does not say {why}")
+    return 11
 
 
 def _check_installers(failures) -> int:

@@ -1386,3 +1386,24 @@ minutes
 agenda
 notes
 leads
+# Added 2026-11-29 (T12 live run): generic statement-of-work words that a capital at a sentence start made look like names.
+background
+draft
+drafts
+drafting
+export
+exports
+exporting
+extract
+extracts
+extracting
+extraction
+given
+pulling
+rendering
+renders
+runs
+technical
+generate
+generates
+generating

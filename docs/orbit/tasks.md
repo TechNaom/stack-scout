@@ -812,8 +812,8 @@ Serves: R1, R5, R7. Depends on: T11, T3. Size: S. Issue: #12
 **Interfaces**
 - `python tests/smoke_live.py`: needs a token (`get_token()`); without one prints `skip: no GitHub token` and
   exits 0. With one, in a temp `STACK_SCOUT_DIR`: `facts.py verify expressjs/express fastapi/fastapi
-  request/request` against the real API; checks `express` and `fastapi` have every required field and
-  `request/request` has `archived = true`; writes a fixed small `stack.json` using `express`; runs
+  atom/atom` against the real API; checks `express` and `fastapi` have every required field and
+  `atom/atom` has `archived = true` (2026-11-29: `request/request` turned out deprecated but never archived); writes a fixed small `stack.json` using `express`; runs
   `validate.py` and `render.py`; prints `ok` and the GraphQL points used.
 
 **Steps**
@@ -822,14 +822,14 @@ Serves: R1, R5, R7. Depends on: T11, T3. Size: S. Issue: #12
 2. **Script install into a temp config** (`CLAUDE_CONFIG_DIR=<temp>/claude bash install.sh`), never the
    owner's real `~/.claude`. A **fresh subagent** that has not seen this work is told "Base directory for this
    skill: `<temp>/claude/skills/stack-scout`" (the line Claude Code would show), reads that `SKILL.md`, and
-   follows it on `tests/fixtures/sows/01-memo-generator.md` with `--defaults`, in a temp working folder. This
+   follows it on `tests/fixtures/sows/01-memo-generator.md` with `--answers` naming `hosting`, `sourcing` and `budget` (never assumed, R17-R19; `--defaults` alone stops by design), in a temp working folder. This
    proves the skill's steps and scripts; it does not prove Claude Code shows the base directory, which step 4
    does.
 3. Check the run: `python <config>/skills/stack-scout/scripts/validate.py stack.json` exits 0; `stack.md` exists, has
    every heading of the template, and every number in its projects tables is a link.
 4. **One real Claude Code session (the owner's one step in M1):** in a new terminal session, `/plugin
    marketplace add <repo path>` then `/plugin install stack-scout@stack-scout`, then `/stack-scout
-   tests/fixtures/sows/01-memo-generator.md --defaults` in a temp folder. Confirm the session showed the skill's
+   tests/fixtures/sows/01-memo-generator.md --answers <file with hosting, sourcing and budget>` in a temp folder. Confirm the session showed the skill's
    base directory and the run ended with `validate.py` ok. No script install is present in the real `~/.claude`,
    so there is one `/stack-scout`. Afterwards `/plugin uninstall stack-scout`. Where `/plugin` is not available
    (the VS Code extension has had none), record that in `JOURNAL.md` and move this check to T36; never skip it
@@ -841,6 +841,6 @@ Serves: R1, R5, R7. Depends on: T11, T3. Size: S. Issue: #12
 **Done check:** `python tests/smoke_live.py` prints `ok`; `validate.py` on the fresh agent's `stack.json` prints
 `{"ok": true}`.
 
-**Watch out:** `request/request` is used because it is archived; confirm that in step 1's output, and pick
+**Watch out:** `atom/atom` is used because it is archived (`request/request` was not); confirm that in step 1's output, and pick
 another archived repository (and update this card) if it ever is not. Use the owner's `gh` login, never a token
 pasted in chat.

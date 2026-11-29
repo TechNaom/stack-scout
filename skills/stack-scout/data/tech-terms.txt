@@ -615,3 +615,7 @@ rest api
 microsoft
 amazon web services
 node
+# Added 2026-11-29 (T12 live run): pdf, vpc, and render (also a hosting service).
+pdf
+vpc
+render
