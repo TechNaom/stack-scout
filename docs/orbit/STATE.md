@@ -44,6 +44,7 @@ Started: 2026-11-27
 
 ## Open questions
 
+- R23 and R24 proposed (issue #61, from building a real product that had to keep its data in one country): the owner's yes on the requirements before cards (blocks: build of R23-R24).
 - ~~Licence for Stack Scout itself~~ MIT, owner 2026-11-27.
 - The proposed numbers in the PRD: 20 test SOWs, 8 questions, about 200 tool calls per run, 10 minutes of the
   user's time and about 30 minutes of clock time, 12 months without activity counts as dead, 24 months for
