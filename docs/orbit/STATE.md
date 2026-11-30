@@ -46,6 +46,7 @@ Started: 2026-11-27
 
 - R23 and R24 proposed (issue #61, from building a real product that had to keep its data in one country): the owner's yes on the requirements before cards (blocks: build of R23-R24).
 - R25 to R28 proposed (from the same build: a feature missing in the region though its service was offered, quotas found late, a data source's rate limit and identification rule, a fallback that hid a failing feature for days): the owner's yes on the requirements before cards (blocks: build of R25-R28).
+- R29 and R30 proposed (from the same build: another team's private-DNS endpoint in a shared network captured the product's calls; the first cost estimate named ten lines billed under codes and units nobody had looked up): the owner's yes on the requirements before cards (blocks: build of R29-R30).
 - ~~Licence for Stack Scout itself~~ MIT, owner 2026-11-27.
 - The proposed numbers in the PRD: 20 test SOWs, 8 questions, about 200 tool calls per run, 10 minutes of the
   user's time and about 30 minutes of clock time, 12 months without activity counts as dead, 24 months for
